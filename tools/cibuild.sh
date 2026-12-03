@@ -1,0 +1,24 @@
+#!/bin/sh
+# Build players on GitHub Actions and download them: tools/cibuild.sh [target]
+#
+# Runs the "Build player" workflow on the pushed main branch (all four game targets, or one),
+# waits for it, and puts each result in build/vm/<target>/Data (Osmo.ags, acsetup.cfg).
+# Push your changes first: the workflow builds what's on GitHub. Needs the GitHub CLI (gh).
+set -e
+here="$(cd "$(dirname "$0")/.." && pwd)"
+target="${1:-}"
+gh workflow run "Build player" -f target="$target" >/dev/null
+sleep 8
+run=$(gh run list --workflow "Build player" --event workflow_dispatch -L 1 --json databaseId -q '.[0].databaseId')
+echo "run $run"
+gh run watch "$run" --exit-status >/dev/null
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+gh run download "$run" -D "$tmp" >/dev/null
+for d in "$tmp"/player-*; do
+  t="${d##*/player-}"
+  rm -rf "$here/build/vm/$t"
+  mkdir -p "$here/build/vm/$t"
+  cp -R "$d/$t/Data" "$here/build/vm/$t/"
+  echo "build/vm/$t/Data"
+done

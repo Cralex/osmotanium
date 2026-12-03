@@ -192,9 +192,10 @@ Targets: `player-cd` and `player-floppy` (the game, writing a debug log to the s
 ScummVM platforms); `test` (runtime checks of the AGS features the player relies on). The player
 is the same for both editions; each build carries its edition's title, ids and save folder.
 
-**GitHub Actions** builds the `test` target on every push to `main`, and any target on demand
-(run the *Build player* workflow). Fetch the result with `gh run download -n player-<target>`;
-if it fails, the `diagnostics` artifact holds the screenshot and the generated project.
+**GitHub Actions** builds the four game targets in parallel whenever a push changes the player,
+and on demand (the *Build player* workflow, for all four or one target). `tools/cibuild.sh
+[target]` runs it, waits and downloads the players to `build/vm/<target>/Data`; if a build
+fails, its `diagnostics-<target>` artifact holds the screenshot and the generated project.
 
 ### Developer tools (macOS or Linux)
 

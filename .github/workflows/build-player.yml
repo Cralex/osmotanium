@@ -1,18 +1,28 @@
 name: Build player
 
+# Builds the four game players (CD and floppy, with and without the debug log) in parallel:
+# on pushes that change the player, and on demand (all of them, or one target).
 on:
   push:
     branches: [main]
+    paths:
+      - 'player/**'
+      - 'converter/osmoconv/vmspec.py'
+      - '.github/workflows/build-player.yml'
   workflow_dispatch:
     inputs:
       target:
-        description: Build target (see player/build.ps1)
-        default: test
+        description: One build target (see player/build.ps1), or empty for all four
+        default: ''
 
 jobs:
   build:
     runs-on: windows-2022
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.target && format('["{0}"]', inputs.target) || '["player-cd","player-floppy","release-cd","release-floppy"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,19 +30,19 @@ jobs:
           python-version: '3.12'
       - name: Build with the AGS editor
         shell: pwsh
-        run: ./player/build.ps1 -Target "${{ inputs.target || 'test' }}"
+        run: ./player/build.ps1 -Target "${{ matrix.target }}"
       - name: Upload game
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: player-${{ inputs.target || 'test' }}
+          name: player-${{ matrix.target }}
           path: build/out/
       - name: Upload diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: diagnostics
+          name: diagnostics-${{ matrix.target }}
           path: |
             build/*.png
-            build/${{ inputs.target || 'test' }}/
+            build/${{ matrix.target }}/
           if-no-files-found: ignore
