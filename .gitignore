@@ -1,0 +1,16 @@
+# Game data is copyrighted: never commit disk images or anything extracted from them.
+*.iso
+*.img
+*.dsk
+*.toast
+out/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+build/
+mac-fonts/
+# your machine's paths (copy tools-env.example.sh), local helpers, the built checker
+tools-env.sh
+local/
+tools/agscheck/agscheck

@@ -1,0 +1,208 @@
+# Osmotanium
+
+Cyan's HyperCard games, made playable in ScummVM. Osmotanium converts a game from your own
+copy and plays it in an engine ScummVM already supports (AGS). It starts with
+*Cosmic Osmo and the Worlds Beyond the Mackerel* (Cyan, 1989), in both of the editions this
+supports: the HyperCard 2 floppy release and the CD, which adds MacroMind Director movies.
+
+No game data is included. The port has two parts:
+
+- **player/**: an original card-player game for AGS 3.5.1 (which ScummVM runs). It contains
+  nothing of Cyan's; it plays whatever data it's given, as HyperCard would.
+- **converter/**: a tool you run on your own copy of the game, a floppy (`.img`) or CD
+  (`.iso`) image, to produce the data files the player loads.
+
+## Playing
+
+You need your own disk image of Cosmic Osmo, Python 3 and ScummVM 2.6.1 or later.
+
+1. **Convert your disk.** From this folder:
+
+   ```sh
+   python3 -m venv .venv && .venv/bin/pip install -r converter/requirements.txt
+   cd converter
+   ../.venv/bin/python -m osmoconv.export "/path/to/Cosmic Osmo CD.iso" ../out/cd
+   ```
+
+   This writes `osmo.dat`, `osmoimg.dat`, `osmomov.dat` and `audio.vox` to `out/cd`. Add
+   `--fonts` to use Apple's own fonts (see [Fonts](#fonts)).
+2. **Add the player.** Copy `Osmo.ags` and `acsetup.cfg` for your edition into the same folder.
+   There's no published build yet, so for now build them yourself (see
+   [Building the player](#building-the-player)): `player-cd` for the CD, `player-floppy` for the
+   floppy, or the `release-` builds without the debug log.
+3. **Play.** In ScummVM, choose Add Game… and pick that folder. ScummVM lists it as an
+   unknown AGS game, "Cosmic Osmo (CD)" or "Cosmic Osmo (Floppy)"; that's expected.
+
+## Keys
+
+The game is played with the mouse. A few keys stand in for things the original offered through
+the Mac's menus, the Finder or the keyboard:
+
+- **H: help** (CD). Opens *Cosmic Osmo Help*, which the original only offered from its
+  installer's welcome dialog or as a separate file on the CD. Its Quit button returns you to
+  where you were.
+- **A: about.** The game's own "About Cosmic Osmo…" box (version and copyright), which it put in
+  the Mac's Apple menu.
+- **Ctrl-Q: quit**, standing in for the Mac's Command-Q on every platform (on a Mac, Command-Q
+  quits ScummVM itself). The CD shows its end credits first; their Quit button leaves the game.
+- **Typing:** on the typewriters, the keyboard types, as on the Mac (clicking the keys works too).
+  There, H, A and B type letters instead of their shortcuts.
+- **Ctrl-N: start over.** Forgets everything the game has kept (see below), after asking. The
+  game then quits; it starts afresh the next time you play.
+- **B or F12: bookmark** for bug reports: saves a screenshot to the save folder (and, in the `player-` builds, notes the location in the log).
+  On the typewriters B types a letter, so use F12 there.
+
+Not available:
+
+- **Child-proof Mode…** (floppy, File menu) hid the Mac's menu bar and window title bar so a child
+  couldn't leave the game. ScummVM has no Mac menu bar to hide, so there's nothing to gain from it.
+
+## Saving
+
+There are no save slots, just as in the original: HyperCard wrote every change to the stacks
+as you played, and each launch began with the intro but kept those changes. The port does the
+same, writing them to the ScummVM save folder (as you change cards, every few seconds, and when
+you quit with Ctrl-Q):
+
+- **Floppy:** everything is kept, as the game was installed on a hard disk.
+- **CD:** only what the installer copied to the hard disk, "Copy of CO.Hard Disk", is kept:
+  the easel painting, the arcades' high scores, the radio stations, the TV tapes and so on.
+  The other stacks ran from the disc, which can't be written to.
+
+What's kept: buttons and fields (where they are, shown or hidden, their icons and text) and
+paintings. Variables aren't, as in HyperCard. The files are `osmo-cd.state` or
+`osmo-floppy.state`, plus one file per painting, written only when something changed; Ctrl-N
+deletes them.
+
+ScummVM and AGS also write files of their own to the save folder: AGS's restart point
+(`ags.999`, at each launch) and, if ScummVM's autosave is on, autosaves (`ags.000`, about
+12 MB). Loading an autosave is safe: it returns you to that moment, and the kept state follows
+it. It only works with the same player build and the same converted data; otherwise the game
+says so and quits. To avoid the autosave files, set ScummVM's Autosave to Never (Options → Misc).
+
+## Original behaviour that looks like a bug
+
+The player runs Cyan's own HyperCard scripts, so it keeps their quirks. Each of these
+comes from the game's scripts or artwork, not from the port:
+
+- **The floppy bass keeps playing after its song ends** (living room, CO.1). The script
+  loops the bass animation until you click; only a click stops it. The CD version stops
+  it when the music ends.
+- **Moving the match to the top-left corner blows up a bone** (doghouse, CD). Bones that
+  aren't laid out, or that the dog has eaten, are hidden in that corner, and the script
+  doesn't check whether a bone is visible.
+- **The match can't be put away with a click** (doghouse, CD). The script only checks the
+  mouse button after thousands of passes through a loop (two nested loops share a counter),
+  so you have to hold the button down until it comes round: about 17 seconds here, and longer
+  on the Macs of the time. Its cursor animation also stops after the first few frames for
+  the same reason. Moving the match over a bone (or the top-left corner) ends it too.
+- **The Mac is on again when you come back** (floppy, CO.5). The doorway, the phone and
+  the close-ups all return to the room view with the Mac switched on.
+- **The light switch flashes twice on one click** (CD, CO.11). It flashes while the button
+  is held, and once more on release; a normal click is still held when the script starts.
+- **The floppy's tape recorder starts with a recording on it; the CD's is blank.** The
+  difference is in the disk images themselves.
+- **The Morse key sounds like Osmo's nose** (CO.13). It plays the same sound.
+- **Either fish in the microscope moves both** (CD, CO.25). Both fish play the same movie, which
+  moves the left fish and then the right one.
+- **The birds fly away before their song ends** (weathervane, CD). The song plays in the
+  background while the shorter movie runs.
+- **The elevator car in the hole changes as it stops** (CO.25). That's its door sliding open,
+  seen through the hole.
+- **A board dragged onto Osmo goes over his hips but under his belly** (CO.25). The boards
+  belong to the background, which HyperCard always draws beneath the card's picture.
+- **A radio station goes quiet for a moment now and then** (CO.22's kit radio). The station
+  buttons name 17 and 19 parts for songs the disc has only 16 and 18 parts of.
+- **The background behind the secretary shifts slightly** (CO.7), and **the dog's
+  closed-eyes frame doesn't quite match the picture** (CD). Each animation brings its own
+  copy of that part of the picture, and the copies differ by a few pixels.
+
+## Fonts
+
+Text in the game's own fonts (Osmo's face, signs, slides) is drawn from the game's data. Text
+in the Mac system fonts uses stand-ins shipped with the converter:
+
+- **Chicago 12:** [ChiKareGo2](https://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3780) by Giles Booth (CC BY)
+- **Geneva 9:** [FindersKeepers](http://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3809) by Giles Booth (CC BY)
+- **Monaco 9:** [Monaco 9](https://fontstruct.com/fontstructions/show/1744750) by Techstar01, cloned from
+  ["Monaco"](https://fontstruct.com/fontstructions/show/753435) by Jamie Place (CC BY-SA 3.0)
+- **Geneva 12:** drawn for this project
+
+Details and licences: [converter/osmoconv/fonts_data/CREDITS.md](converter/osmoconv/fonts_data/CREDITS.md).
+
+**Using Apple's fonts from your own Mac software:** pass `--fonts` to the converter with a
+System file, a font suitcase, a folder of them, or a classic Mac disk image that contains them.
+Apple's fonts then take priority over the stand-ins:
+
+```sh
+python -m osmoconv.export "Cosmic Osmo CD.iso" out --fonts "System 7.1 Fonts.img"
+```
+
+The converter reads fonts stored as ordinary files: a System file (System 6 and 7.0 keep their
+fonts in it), font suitcases in a System 7.1+ Fonts folder, or a bootable system disk. HFS disk
+images, raw or in Disk Copy 4.2 format, work; so do MacBinary files and, on macOS, files with
+resource forks. Fonts inside compressed installer archives (such as the System 7.5 install
+disks) aren't readable.
+
+## The converter
+
+`python -m osmoconv.export <disk image> <output folder> [--fonts <file or disk image>]...`
+reads HFS disk images (raw or Disk Copy 4.2) and converts the stacks, scripts, pictures, icons,
+cursors, fonts, sounds and Director movies. Two more commands help with investigating:
+`python -m osmoconv survey <image>` summarises an image, and
+`python -m osmoconv extract <image> <folder>` dumps every card as a PNG, the scripts as JSON,
+the sounds as WAV and the movies' frames. `tools/show.py` prints one card's scripts.
+
+| Module | Does |
+|---|---|
+| `disk.py`, `rsrc.py` | HFS disk images (via `machfs`), Mac resource forks |
+| `stack.py`, `woba.py` | HyperCard 2 stacks; their WOBA-compressed 1-bit pictures |
+| `hypertalk.py`, `compiler.py`, `vmspec.py` | HyperTalk parsing; compiling to the player's bytecode; the shared instruction set |
+| `director.py`, `dirrender.py` | MacroMind Director 3 movies: cast, bitmaps, score; compositing frames with 1-bit inks |
+| `sound.py`, `notes.py` | `snd ` resources to WAV; HyperCard's `play` notes rendered at pitch |
+| `fonts.py`, `pict.py` | Bitmap fonts (the game's, Apple's or the stand-ins); 1-bit PICTs |
+| `export.py`, `clib.py` | Writing the player's data files and `audio.vox` |
+
+Format reference for Director: ScummVM's Director engine (`engines/director`). How the player
+works: [docs/player-design.md](docs/player-design.md).
+
+## Building the player
+
+The AGS 3.5.1 editor is a 32-bit Windows .NET program, so the player is built on Windows 10 or
+11: an x64 PC, or a virtual machine. On a Mac with Apple Silicon, Windows 11 for ARM in a VM
+(UTM, for example) works. `player/build.ps1` does everything: it downloads and checksum-verifies
+AGS 3.5.1.22 (the last 3.5.1 release before ScummVM 2.6.1), generates the project with
+`player/tools/make_project.py` and compiles it headlessly (`AGSEditor.exe /compile`). The editor
+needs a desktop session, so run it from a logged-in Windows session.
+
+Install Git, Python 3 and the 32-bit Visual C++ runtime
+(`winget install --id Microsoft.VCRedist.2015+.x86 --exact`), then:
+
+```powershell
+git clone https://github.com/Cralex/osmotanium.git
+cd osmotanium
+powershell -ExecutionPolicy Bypass -File player\build.ps1 -Target player-cd
+```
+
+The game lands in `build\out\<target>\Data` (`Osmo.ags`, `acsetup.cfg`). If the editor stalls
+on a dialog, the script saves a screenshot of the desktop to `build/`.
+
+Targets: `player-cd` and `player-floppy` (the game, writing a debug log to the save folder);
+`release-cd` and `release-floppy` (no log, and AGS's debug mode off: for playing, and for slower
+ScummVM platforms); `test` (runtime checks of the AGS features the player relies on). The player
+is the same for both editions; each build carries its edition's title, ids and save folder.
+
+**GitHub Actions** builds the `test` target on every push to `main`, and any target on demand
+(run the *Build player* workflow). Fetch the result with `gh run download -n player-<target>`;
+if it fails, the `diagnostics` artifact holds the screenshot and the generated project.
+
+### Developer tools (macOS or Linux)
+
+Copy `tools-env.example.sh` to `tools-env.sh` and set its paths first.
+
+- `tools/check-player.sh` compile-checks the player's scripts in seconds with AGS's own script
+  compiler, built from the AGS source by `tools/agscheck/build.sh`.
+- `tools/runtest.sh <folder> [seconds]` runs the player in ScummVM from `<folder>/game` (the
+  player plus converted data) with a script of test steps in `osmo.autotest` (`wait`, `click`,
+  `go <stack> <card id>`, `shot`, `key`, `global`, `quit`...: see `player/src/PlayerGlobal.asc`),
+  keeping its screenshots and log in `<folder>/saves`.

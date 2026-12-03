@@ -1,0 +1,89 @@
+# Osmo player design
+
+The player is an original AGS 3.5.1 game that runs Cosmic Osmo from data produced by the
+converter. It contains no Cyan content. Everything game-specific is loaded at run time
+from files the converter writes next to the game.
+
+## Converter output (next to `osmo.ags`)
+
+| File | Contents |
+|---|---|
+| `osmo.dat` | Objects (stacks, backgrounds, cards, buttons, fields), their properties, compiled scripts, string table |
+| `osmoimg.dat` | All 1-bit images (card and background pictures with masks, icons, movie cast members) plus an index; read with `File.Seek` |
+| `osmomov.dat` | Director movies: each frame's tempo, sounds and sprites (cast image, position, ink) |
+| `audio.vox` | Every sound as a WAV clip (`au%06X.wav`), filling numbered clip slots the player defines |
+
+Both `.dat` files are binary: little-endian 32-bit ints (`File.ReadRawInt`) and strings in
+AGS's `File.WriteString` layout (int32 length including the terminator, bytes, NUL), read
+with `File.ReadStringBack`. Text is converted from Mac Roman to Windows-1252.
+
+### Images as text rows
+
+ScummVM 2.6.1's AGS engine crashes or hangs on 1- and 8-bit BMPs, 8- and 24-bit PCX and RLE
+TGA, and 24-bit BMPs would make a conversion take more than 300 MB. Instead, each image row is
+stored as a string of `A`..`P` characters, one per 4 pixels (the 4-bit pattern), and drawn
+with `DrawingSurface.DrawString` in a 16-glyph WFN font whose glyphs are those 4x1 patterns
+(`player/tools/wfn.py`). This was verified pixel-exact, at under 20 ms per full card, in ScummVM 2.6.1.
+Images with transparency carry two row sets: black pixels and opaque-white pixels.
+
+## Script execution
+
+HyperTalk is parsed by `converter/osmoconv/hypertalk.py` and compiled to bytecode for a
+stack machine whose values are strings (HyperTalk is untyped). The instruction set and the
+built-in command and function numbering live in `converter/osmoconv/vmspec.py`, which also
+generates the player's AGS header, so the converter and player can't drift apart.
+
+* Variables are resolved at compile time: locals (including parameters and `it`) are frame
+  slots; globals are numbered game-wide by name.
+* Messages follow HyperCard's path: button or field → card → background → stack → player
+  built-ins. Handlers are looked up by (object, message number).
+* Blocking commands (`wait`, `play` followed by `wait until the sound is "done"`,
+  `playMovie`, visual effects) run AGS `Wait()` loops, so rendering and audio continue.
+* Object state (button icons, visibility, hilites, field text, paintings) lives in player
+  arrays. What HyperCard would have written back to the stacks is kept between sessions (see
+  below); globals aren't, as in HyperCard.
+
+## Rendering
+
+Layer order matches HyperCard: background picture, background buttons and fields, card
+picture (masked), card buttons and fields. `lock screen` defers drawing, and `visual effect` and
+`unlock screen with` run transitions from the old frame to the new one.
+
+## Director movies
+
+The converter flattens each movie's score into per-frame sprite lists (cast member, position,
+ink) and stores cast bitmaps in `osmoimg.dat`. The player draws frames over the card. Copy,
+matte, mask and transparent inks are image draws; reverse and ghost inks use per-pixel
+surface operations.
+
+## Add-on commands (XCMDs)
+
+Cyan's add-on commands are native 68000 code, so each one the game needs is reimplemented in
+the player from its disassembly: `Elevator`, `xLine`, `xSCL` (ShipChip), `xRG` (RubberGut),
+`NumToIcon`, `Animate`, `XCursor`/`SetCursor2`, and MacroMind's `PlayMovie`, `ClipMovie` and
+`GetFrameMovie`. Startup checks (`xWindowFrame`, `xVirtual`, `xDepth`, `SetMode`...) are no-ops.
+
+## Kept state
+
+HyperCard saved changes to stacks as they happened. The player writes what differs from the
+converted data to `osmo-<edition>.state` in the save folder (plus a run-length file per
+painting) and applies it at startup. Objects are keyed by stack name and HyperCard ids, so a new
+conversion of the same disk still matches. On the CD only CO.Hard Disk is writable (the other
+stacks are marked read-only by the converter, and their paint changes are dropped on leaving a
+card, as on the disc).
+
+A ScummVM save or autosave is AGS's snapshot of the whole engine. After a restore the player
+checks that the data files match the save, reopens them (open files aren't saved), ends any
+script caught running and redraws.
+
+## ScummVM 2.6.1 runtime facts
+
+- `File.Open("$INSTALLDIR$/…")` reads the converter's files from the game folder.
+- 1- and 8-bit BMPs crash 2.6.1 (current ScummVM handles them); images are stored as text rows
+  instead (above).
+- A converter-written `audio.vox` (CLIB v30, clips named `au%06X.wav`) replaces the editor's
+  one, and its WAV clips play.
+- Per-pixel `DrawingSurface` reads and writes work (needed for XOR inks).
+- `SetMultitaskingMode(1)` is needed or the game pauses when its window is unfocused.
+- Current ScummVM ignores `eFileAppend` (writes from the start), so don't rely on appending.
+- AGS's `RestartGame` crashed with this player, so "start over" quits instead.
