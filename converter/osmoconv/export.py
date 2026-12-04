@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 
 from . import fonts as macfonts
 from . import pict as macpict
-from . import clib, compiler, director, dirrender, disk, notes, rsrc, sound, stack as hcstack, vmspec
+from . import clib, compiler, director, dirrender, disk, notes, rsrc, sound, stack as hcstack, synth, vmspec
 
 MAGIC = 0x4F4D534F      # 'OSMO'
 VERSION = 3
@@ -253,7 +253,7 @@ class Exporter:
         self.card_order = []      # flattened per-stack card lists
         self.app_stack = -1       # the application's own stack: where the game starts
         self.movies = []          # (name, frames) frames: [(tempo, snd1, snd2, [(img, l, t, w, h, mode)])]
-        self.csnd_slots = {}      # (bank resource id, slot index) -> clip slot
+        self.csnd_slots = {}      # (bank resource id, slot index) -> clip slot (negative: held)
         self.voices = {}          # (stack handle or -1, lower-case name) -> decoded Sound
         self.tunes = {}           # (voice key, tempo, notes) -> clip slot
         self.movie_refs = {}      # movie name -> (x, y) registration point used by movieLocation
@@ -612,15 +612,33 @@ class Exporter:
 
     def add_csnd(self):
         """The MacroMind Sounds file (banks of samples used by movies): type MMSD on the floppy,
-        DATA in the first CD release."""
+        DATA in the first CD release. That one keeps MacroMind's stock sounds (banks 513-521)
+        as synthesizer scripts, rendered here as its MacroMind Player 2.0 plays them (synth.py).
+        A synthesized sound only plays while its movie keeps it in the score, so its slot is
+        stored negated: the player stops it when the sound channel changes or the movie ends."""
+        tables = None
+        for f in self.files:
+            ov = rsrc.parse(f.rsrc).get('OVWD', {}).get(103) if f.type == b'APPL' else None
+            if ov is not None:
+                tables = synth.find_tables(ov.data) or tables
         for f in self.files:
             if f.type not in (b'MMSD', b'DATA') or f.data[4:8] == b'STAK':
                 continue
             for rid, r in rsrc.parse(f.rsrc).get('CSND', {}).items():
-                for i, snd in enumerate(sound.decode_csnd_bank(r.data), 1):
-                    if snd is not None:
-                        self.clips.append(snd.wav_bytes())
-                        self.csnd_slots[(rid, i)] = len(self.clips)
+                samples = sound.decode_csnd_bank(r.data)
+                if samples:
+                    for i, snd in enumerate(samples, 1):
+                        if snd is not None:
+                            self.clips.append(snd.wav_bytes())
+                            self.csnd_slots[(rid, i)] = len(self.clips)
+                    continue
+                if tables is None and not synth.is_noise_bank(r.data):
+                    continue
+                for i, made in enumerate(synth.render_bank(r.data, tables), 1):
+                    if made is not None:
+                        pcm, _looped = made
+                        self.clips.append(sound.Sound(synth.RATE, 1, 1, pcm).wav_bytes())
+                        self.csnd_slots[(rid, i)] = -len(self.clips)
 
     def add_movie(self, f):
         try:
