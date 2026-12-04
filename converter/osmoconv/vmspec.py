@@ -86,6 +86,7 @@ COMMANDS = [
     'setcursor',     # (name)     set the cursor to ...
     'startusing',    # (stack name) add a stack's script to the message path
     'stopusing',     # (stack name)
+    'select',        # (objref)  select a part, for doMenu "Copy Button" / "Clear Button"
 ]
 
 # Built-in functions (CALLB) and global properties (GETPROP on "").

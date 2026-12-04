@@ -446,6 +446,10 @@ class HandlerCompiler:
         self.objref(obj)
         self.emit('CMD', CMD_INDEX['show' if flag else 'hide'], 1)
 
+    def s_selectpart(self, s):
+        self.objref(s[1])
+        self.emit('CMD', CMD_INDEX['select'], 1)
+
     def s_showat(self, s):
         self.objref(s[1])
         self.expr(s[2])

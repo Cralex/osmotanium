@@ -558,6 +558,11 @@ class StmtParser:
         return ('domenu', self.ex(1))
 
     def cmd_select(self):
+        # "select bg button x" / "select me" (before doMenu "Copy Button" or "Clear Button");
+        # selecting text or a line does nothing here
+        w = self.w
+        if len(w) > 1 and (w[1] == 'me' or any(k in w[1:4] for k in ('button', 'btn'))):
+            return ('selectpart', ObjectParser(self.toks[1:]).parse_all())
         return ('nop',)
 
     def cmd_type(self):

@@ -33,6 +33,8 @@ KIND = {k: i for i, k in enumerate(vmspec.OBJ_KINDS)}
 F_VISIBLE, F_HILITE, F_AUTOHILITE, F_SHOWNAME, F_ENABLED, F_SHAREDHILITE, F_LOCKTEXT, F_SHOWPICT = (
     1, 2, 4, 8, 16, 32, 64, 128)
 F_READONLY = 256      # stack: on a locked disk (the CD), paint changes are lost on leaving a card
+F_SPARE = 512         # part: a spare slot after its layer's parts, for "Paste Button"
+SPARE_PARTS = 40      # spares for a background whose scripts paste buttons
 NFIELDS = 24
 
 
@@ -310,6 +312,7 @@ class Obj:
     image: int = -1
     link: int = -1                    # card: its bkgd; bkgd: -1
     parts: list = field(default_factory=list)
+    spares: list = field(default_factory=list)   # after the parts, outside their count
     cards: list = field(default_factory=list)
     handlers: list = field(default_factory=list)
 
@@ -448,6 +451,15 @@ class Exporter:
                 bo.image = self.images.add(bitmap_image(st, b.bitmap_id, False))
             bo.parts = self.add_parts(b, bh, sh, f.name)
             bkgd_handles[bid] = bh
+            # HyperCard scripts add buttons with doMenu "Paste Button" (the circles on CO.13's
+            # wall, the library's books): the player fills these spares
+            cards_of_b = [c for c in st.cards.values() if c.bkgd_id == bid]
+            scripts = [b.script] + [q.script for q in b.parts] + [c.script for c in cards_of_b] + \
+                [q.script for c in cards_of_b for q in c.parts]
+            if any('paste button' in t.lower() for t in scripts):
+                for _ in range(SPARE_PARTS):
+                    bo.spares.append(self.new(Obj('button', owner=bh, stack=sh, flags=F_SPARE,
+                                                  where=f'{f.name} bkgd {bid} spare')))
         for n, cid in enumerate(st.card_order, 1):
             c = st.cards[cid]
             ch = self.new(Obj('card', owner=bkgd_handles[c.bkgd_id], stack=sh, id=cid, number=n,
@@ -917,7 +929,7 @@ class Exporter:
         w.int(len(self.objs))
         for o in self.objs:
             pstart = len(part_table)
-            part_table.extend(o.parts)
+            part_table.extend(o.parts + o.spares)
             cstart = len(card_table)
             card_table.extend(o.cards)
             fields = [KIND[o.kind], o.owner, o.stack, o.id, o.number, o.hfirst, o.hcount,
