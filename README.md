@@ -155,12 +155,13 @@ cursors, fonts, sounds and Director movies. Two more commands help with investig
 `python -m osmoconv extract <image> <folder>` dumps every card as a PNG, the scripts as JSON,
 the sounds as WAV and the movies' frames. `tools/show.py` prints one card's scripts.
 
-**The first CD release** (HyperCard 1.2.5 stacks, with the game in "Cosmic Osmo (11kHz)" and
+**The earlier CD release** (files dated 1991, HyperCard 1.2.5 stacks, with the game in "Cosmic Osmo (11kHz)" and
 "Cosmic Osmo (22kHz)" folders) converts too, from its 22 kHz copy, and plays in the CD player.
 Its movies' stock MacroMind sounds (explosions, footsteps, birds and so on) are stored as
 instructions for MacroMind's synthesizer rather than recordings, and the converter can't
 play those yet, so those sound effects are silent. Cyan's own sounds play normally. The
-later CD release has none of these gaps.
+1993 CD release (version 1.2) has none of these gaps. The floppy edition this was tested with
+is Cyan's 1992 version 1.6; the 1989 original hasn't been tried.
 
 | Module | Does |
 |---|---|
