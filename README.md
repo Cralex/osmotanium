@@ -27,7 +27,9 @@ You need your own disk image of Cosmic Osmo, Python 3 and ScummVM 2.6.1 or later
    ```
 
    This writes `osmo.dat`, `osmoimg.dat`, `osmomov.dat` and `audio.vox` to `out/cd`. Add
-   `--fonts` to use Apple's own fonts (see [Fonts](#fonts)).
+   `--fonts` to use Apple's own fonts (see [Fonts](#fonts)). For the 1991 CD, add
+   `--hypercard` with HyperCard or another edition's disk image, if you have one, for
+   HyperCard's own Boing and Harpsichord sounds.
 2. **Add the player.** Copy `Osmo.ags` and `acsetup.cfg` for your edition into the same folder.
    There's no published build yet, so for now build them yourself (see
    [Building the player](#building-the-player)): `player-cd` for the 1993 CD (version 1.2),
@@ -107,8 +109,12 @@ comes from the game's scripts or artwork, not from the port:
   the close-ups all return to the room view with the Mac switched on.
 - **The light switch flashes twice on one click** (CD, CO.11). It flashes while the button
   is held, and once more on release; a normal click is still held when the script starts.
-- **The floppy's tape recorder starts with a recording on it; the CD's is blank.** The
-  difference is in the disk images themselves.
+- **The tape recorder starts with a recording on it** (floppy and 1991 CD; the 1993 CD's is
+  blank). The 1991 CD's is a few snare and bongo hits. The difference is in the disk images
+  themselves.
+- **Turning a page shows the old page again before the new one fades in** (1991 CD, CO.15).
+  Its page-turn movie ends without movieNoUpdate, so HyperCard redraws the card before the
+  dissolve; the 1993 CD added it, keeping the turned page on screen.
 - **The Morse key sounds like Osmo's nose** (CO.13). It plays the same sound.
 - **Either fish in the microscope moves both** (CD, CO.25). Both fish play the same movie, which
   moves the left fish and then the right one.
@@ -166,7 +172,11 @@ and plays in its own player build, `player-cd1991`. Its movies' stock MacroMind 
 (explosions, footsteps, birds, the machine gun and so on) are stored as scripts for the
 synthesizer in its MacroMind Player 2.0 rather than as recordings; the converter runs them
 as that player did (`synth.py`, with the waveform and note table read from the disk), and
-like the original, the player stops one when the movie's score lets go of it. The floppy
+like the original, the player stops one when the movie's score lets go of it. HyperCard
+1.2.5 supplied the hand cursor and the Boing and Harpsichord sounds, which aren't on the disc:
+the hand is the upside-down room's cursor turned over (it's the 1993 CD's hand), and the
+sounds come from `--hypercard` (HyperCard, or another Cosmic Osmo edition's disk image), or
+are stand-ins made by the converter. The floppy
 edition this was tested with
 is Cyan's 1992 version 1.6; the 1989 original hasn't been tried. Some copies of the floppy
 image going around were saved after someone played them, which HyperCard does as you go: in

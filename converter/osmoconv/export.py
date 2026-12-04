@@ -1,10 +1,15 @@
 """Convert a Cosmic Osmo disk image into the player's data files.
 
 python -m osmoconv.export <disk image> <output dir> [--fonts <file or disk image>]...
+                         [--hypercard <file or disk image>]...
 
 --fonts adds Apple's bitmap fonts (Chicago, Geneva, Monaco...) from the player's own copy: a
 System file or font suitcase (its resource fork is read), or a classic Mac disk image holding
 them. Without it, stand-ins shipped with the converter are used (fonts_data/CREDITS.md).
+
+--hypercard gives HyperCard's own sounds (Boing, Harpsichord) to a disk that lacks them (the
+first CD release played them from HyperCard 1.2.5): HyperCard itself, or another Cosmic Osmo
+edition's disk image (its application carries copies). Without it, stand-ins are made.
 
 Writes osmo.dat (objects, scripts, tables), osmoimg.dat (1-bit images as text rows) and
 audio.vox (sounds). Formats: docs/player-design.md. Integers are little-endian int32;
@@ -150,6 +155,18 @@ FALLBACK_HAND = [
 ]
 
 
+UPSIDE_DOWN_HAND = 18335
+
+
+def rotate_cursor(data):
+    """CURS data turned 180 degrees (picture, mask and hotspot)."""
+    def turn(plane):
+        rows = [int.from_bytes(plane[y * 2:y * 2 + 2], 'big') for y in range(16)]
+        return b''.join(int(f'{r:016b}'[::-1], 2).to_bytes(2, 'big') for r in reversed(rows))
+    v, h = struct.unpack('>hh', data[64:68])
+    return turn(data[:32]) + turn(data[32:64]) + struct.pack('>hh', 15 - v, 15 - h)
+
+
 def fallback_hand():
     """FALLBACK_HAND as CURS resource data (picture, mask, hotspot v, h)."""
     pic, mask = bytearray(32), bytearray(32)
@@ -160,6 +177,58 @@ def fallback_hand():
             if c == '#':
                 pic[y * 2 + (x >> 3)] |= 0x80 >> (x & 7)
     return bytes(pic + mask) + struct.pack('>hh', 1, 5)
+
+
+SUSTAIN_SECONDS = 10
+
+
+def sustained(snd):
+    """A movie's cast sound with loop points, as Director 3 plays it while the score holds it
+    (ScummVM: before Director 4, a sound with loop bounds loops): the sound up to the loop's
+    end, then the loop again and again, for up to SUSTAIN_SECONDS. The player stops it when
+    the score lets go. Bounds that are reversed or run past the end loop the whole sound.
+    None if the sound has no loop points."""
+    if not snd.loop or snd.loop == (0, 0):
+        return None
+    fb = snd.width * snd.channels
+    n = len(snd.pcm) // fb
+    start, end = snd.loop
+    if end <= start or end > n:
+        start, end = 0, n
+    if end - start < 1:
+        return None
+    total = SUSTAIN_SECONDS * snd.rate
+    pcm = bytearray(snd.pcm[:end * fb])
+    seg = snd.pcm[start * fb:end * fb]
+    while len(pcm) < total * fb:
+        pcm += seg
+    return sound.Sound(snd.rate, snd.channels, snd.width, bytes(pcm[:total * fb]))
+
+
+def standin_sound(name):
+    """Our own Boing and Harpsichord for a disk without HyperCard's (recorded at middle C):
+    a springy tone that wobbles and fades, and a plucked string (Karplus-Strong)."""
+    import math
+    import random
+    rate = 22254
+    pcm = bytearray()
+    if name.lower() == 'boing':
+        n = int(rate * 0.6)
+        ph = 0.0
+        for i in range(n):
+            t = i / rate
+            f = 261.63 * (1 + 0.35 * math.exp(-t * 6) * math.sin(2 * math.pi * 14 * t))
+            ph += 2 * math.pi * f / rate
+            pcm.append(128 + int(100 * math.exp(-t * 5) * math.sin(ph)))
+    else:
+        rnd = random.Random(1)
+        period = round(rate / 261.63)
+        buf = [rnd.uniform(-1, 1) for _ in range(period)]
+        for i in range(int(rate * 0.9)):
+            v = buf[i % period]
+            buf[i % period] = 0.497 * (v + buf[(i + 1) % period])
+            pcm.append(128 + int(100 * v))
+    return sound.Sound(rate, 1, 1, bytes(pcm), base_note=60)
 
 
 def icon_image(data):
@@ -268,13 +337,14 @@ def part_flags(p):
 
 
 class Exporter:
-    def __init__(self, image_path, font_paths=()):
+    def __init__(self, image_path, font_paths=(), hypercard_paths=()):
         self.files = disk.read_volume(image_path)
         # The first CD release has the game twice, with 11 kHz sound (VideoWorks movies) and
         # 22 kHz; its launcher picks 22 kHz on any Mac with over 1 MB free, so use that one.
         if any(f.path[0].endswith('(22kHz)') for f in self.files):
             self.files = [f for f in self.files if not f.path[0].endswith('(11kHz)')]
         self.font_paths = list(font_paths)
+        self.hypercard_paths = list(hypercard_paths)
         self.objs = []
         self.images = ImageStore()
         self.code = compiler.Code()
@@ -313,8 +383,15 @@ class Exporter:
         for f in stacks:
             self.add_stack(f)
         self.add_resources()
+        self.add_hypercard_sounds()
         if not any(name.lower() == 'hand' for _sh, _cid, name, *_ in self.cursors):
-            img, hx, hy = cursor_image(fallback_hand())
+            # the upside-down room's cursor (CO.2, CO.3) is the 1993 CD's hand turned over:
+            # turned back, it's the hand the first CD release lacks; else one of our own
+            flipped = next((r.data for f in self.files if f.rsrc
+                            for i, r in rsrc.parse(f.rsrc).get('CURS', {}).items()
+                            if i == UPSIDE_DOWN_HAND and len(r.data) >= 68), None)
+            data = rotate_cursor(flipped) if flipped else fallback_hand()
+            img, hx, hy = cursor_image(data)
             self.cursors.append((-1, 0, 'Hand', self.images.add(img), hx, hy))
         self.add_csnd()
         self.add_dial_tones()
@@ -481,20 +558,46 @@ class Exporter:
                 img, hx, hy = cursor_image(r.data)
                 self.cursors.append((sh, r.id, r.name, self.images.add(img), hx, hy))
         for r in res.get('snd ', {}).values():
-            try:
-                snd = sound.decode(r.data)
-            except (ValueError, NotImplementedError):
+            self.add_snd(sh, r.name, r.data)
+
+    def add_snd(self, sh, name, data):
+        """One 'snd ' resource as a clip, named for "play", and as a voice for notes."""
+        try:
+            snd = sound.decode(data)
+        except (ValueError, NotImplementedError):
+            return
+        self.add_voice(sh, name, snd)
+
+    def add_voice(self, sh, name, snd):
+        # "play name" without notes plays one middle C (note 60), relative to the note the
+        # sound says it was recorded at: CO.26's jazz loops (recorded as note 72) play an
+        # octave down, at about 130 beats a minute
+        plain = snd
+        if 36 <= snd.base_note <= 96 and snd.base_note != 60:
+            plain = sound.Sound(round(snd.rate * 2 ** ((60 - snd.base_note) / 12)), snd.channels,
+                                snd.width, snd.pcm)
+        self.clips.append(plain.wav_bytes())
+        self.sounds.append((sh, name, len(self.clips)))
+        self.voices.setdefault((sh, name.lower()), snd)
+
+    def add_hypercard_sounds(self):
+        """HyperCard's own sounds, Boing and Harpsichord: the 1993 CD's and the floppy's
+        applications carry copies, but the first CD release played them from HyperCard 1.2.5,
+        which isn't on the disk. Taken from --hypercard (HyperCard, or another Cosmic Osmo
+        edition) when given, else made here (stand-ins of our own)."""
+        have = {name.lower() for _sh, name, _slot in self.sounds}
+        maps = [m for path in self.hypercard_paths for m in disk.resource_maps(path)]
+        for name in ('Boing', 'Harpsichord'):
+            if name.lower() in have:
                 continue
-            # "play name" without notes plays one middle C (note 60), relative to the note the
-            # sound says it was recorded at: CO.26's jazz loops (recorded as note 72) play an
-            # octave down, at about 130 beats a minute
-            plain = snd
-            if 36 <= snd.base_note <= 96 and snd.base_note != 60:
-                plain = sound.Sound(round(snd.rate * 2 ** ((60 - snd.base_note) / 12)), snd.channels,
-                                    snd.width, snd.pcm)
-            self.clips.append(plain.wav_bytes())
-            self.sounds.append((sh, r.name, len(self.clips)))
-            self.voices.setdefault((sh, r.name.lower()), snd)
+            found = next((r for m in maps for r in m.get('snd ', {}).values()
+                          if r.name.lower() == name.lower()), None)
+            if found is not None:
+                self.add_snd(-1, name, found.data)
+                print(f'{name}: from --hypercard')
+            else:
+                self.add_voice(-1, name, standin_sound(name))
+                print(f'{name}: stand-in (give --hypercard for HyperCard\'s own)')
 
     def add_resources(self):
         """Resources outside stacks: the application's own (sounds, icons)."""
@@ -504,8 +607,14 @@ class Exporter:
             if f.type == b'APPL':
                 self.add_rsrc(f.rsrc, -1)
             elif f.type == b'rsrc' and f.data[4:8] != b'STAK':
-                # a resource file the scripts open (the first CD release's CO.Resources)
+                # a resource file the scripts open (the first CD release's CO.Resources): it's
+                # in HyperCard's search path, so its icons and cursors come before any other
+                # stack's with the same id (the player takes the first for a stack without
+                # its own; CO.8's icon 18544 is not the library's book)
+                ni, nc = len(self.icons), len(self.cursors)
                 self.add_rsrc(f.rsrc, -1)
+                self.icons = self.icons[ni:] + self.icons[:ni]
+                self.cursors = self.cursors[nc:] + self.cursors[:nc]
 
     def render_tune(self, voice, tempo, note_text):
         """play "voice" tempo n notes -> clip slot of the pre-rendered tune (None: play as is)."""
@@ -683,13 +792,19 @@ class Exporter:
         except Exception as e:      # a damaged movie should not stop the conversion
             print(f'movie {f.name}: {e!r}')
             return
-        cast_slots = {}
+        cast_slots = {}     # cast id -> clip slot as the score plays it (negative: held)
+        name_slots = {}     # cast id -> clip slot for "play name" (the sound once)
         for cid, data in mv.sounds.items():
             try:
-                self.clips.append(sound.decode(data).wav_bytes())
-                cast_slots[cid] = len(self.clips)
+                snd = sound.decode(data)
             except (ValueError, NotImplementedError):
-                pass
+                continue
+            self.clips.append(snd.wav_bytes())
+            name_slots[cid] = cast_slots[cid] = len(self.clips)
+            held = sustained(snd)
+            if held is not None:
+                self.clips.append(held.wav_bytes())
+                cast_slots[cid] = -len(self.clips)
         # The movie add-on keeps the movie file open, so HyperCard's play finds its named sounds
         # too ("play splash" in CO.22 plays a sound from the Submarine movie). Listed last
         # (stack -1 after the stacks' own), they only fill names nothing else has.
@@ -697,8 +812,8 @@ class Exporter:
         known = {n.lower() for _, n, _ in self.sounds}
         for r in (mv.resources or {}).get('snd ', {}).values():
             cid = by_data.get(id(r.data))
-            if r.name and cid in cast_slots and r.name.lower() not in known:
-                self.sounds.append((-1, r.name, cast_slots[cid]))
+            if r.name and cid in name_slots and r.name.lower() not in known:
+                self.sounds.append((-1, r.name, name_slots[cid]))
                 known.add(r.name.lower())
         comp = dirrender.Compositor(mv)
         for fr in mv.frames:
@@ -874,11 +989,15 @@ class Exporter:
 
 def main(argv):
     fonts = []
+    hypercard = []
     args = []
     i = 0
     while i < len(argv):
         if argv[i] == '--fonts' and i + 1 < len(argv):
             fonts.append(argv[i + 1])
+            i += 2
+        elif argv[i] == '--hypercard' and i + 1 < len(argv):
+            hypercard.append(argv[i + 1])
             i += 2
         else:
             args.append(argv[i])
@@ -887,7 +1006,7 @@ def main(argv):
     if len(argv) != 2:
         print(__doc__)
         return 2
-    ex = Exporter(argv[0], fonts)
+    ex = Exporter(argv[0], fonts, hypercard)
     ex.run()
     ex.write(argv[1])
     ex.report()
