@@ -47,9 +47,11 @@ the Mac's menus, the Finder or the keyboard:
 
 - **H: help** (CD). Opens *Cosmic Osmo Help*, which the original only offered from its
   installer's welcome dialog or as a separate file on the CD. Its Quit button returns you to
-  where you were.
+  where you were (on the 1991 CD, which has no Quit, its Home and "Play Cosmic Osmo CD"
+  buttons do).
 - **A: about.** The game's own "About Cosmic Osmo…" box (version and copyright), which it put in
-  the Mac's Apple menu.
+  the Mac's Apple menu. The 1991 CD has none (it ran inside HyperCard, without menus of its
+  own), so there A does nothing.
 - **Ctrl-Q: quit**, standing in for the Mac's Command-Q on every platform (on a Mac, Command-Q
   quits ScummVM itself). The CD shows its end credits first; their Quit button leaves the game.
 - **Typing:** on the typewriters, the keyboard types, as on the Mac (clicking the keys works too).
