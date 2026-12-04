@@ -26,11 +26,31 @@ def _disk_copy_42(raw):
     return None
 
 
+def _check_format(raw):
+    """Explain the inputs we can't read, rather than failing somewhere inside the HFS reader."""
+    if raw[:4] in (b'SIT!', b'ST46', b'ST50', b'ST60', b'ST65') or raw[:7] == b'StuffIt':
+        raise ValueError('this is a StuffIt archive, not a disk image: the converter needs the '
+                         'game as an .iso, .toast or .img disk image')
+    if raw[:2] == b'PK' or raw[:6] == b"7z\xbc\xaf'\x1c" or raw[:3] == b'BZh' or raw[:2] == b'\x1f\x8b':
+        raise ValueError('this is a compressed archive: unpack it, then give the converter the '
+                         '.iso, .toast or .img disk image inside')
+    if raw[-512:-508] == b'koly':
+        raise ValueError('this is a compressed .dmg: convert it to a plain image first '
+                         '(hdiutil convert <file> -format UDTO -o <name>)')
+    mdb = raw[0x400:0x402]
+    if mdb == b'BD' and len(raw) < int.from_bytes(raw[0x412:0x414], 'big') * \
+            int.from_bytes(raw[0x414:0x418], 'big') // 2:
+        raise ValueError('this looks like a compressed Disk Copy 6 image (most of its volume is '
+                         'missing): use an uncompressed copy, such as an .iso, .toast or .img '
+                         'made with Disk Copy 4.2 or as a plain disk image')
+
+
 def read_volume(image_path):
     """Return a list of MacFile for every file on the HFS volume in image_path (a raw volume,
     a CD image with an Apple partition map, or a Disk Copy 4.2 image)."""
     with open(image_path, 'rb') as f:
         raw = f.read()
+    _check_format(raw)
     raw = _disk_copy_42(raw) or raw
     vol = machfs.Volume()
     vol.read(raw)

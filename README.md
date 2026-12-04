@@ -10,7 +10,9 @@ No game data is included. The port has two parts:
 - **player/**: an original card-player game for AGS 3.5.1 (which ScummVM runs). It contains
   nothing of Cyan's; it plays whatever data it's given, as HyperCard would.
 - **converter/**: a tool you run on your own copy of the game, a floppy (`.img`) or CD
-  (`.iso` or `.toast`) image, to produce the data files the player loads.
+  (`.iso` or `.toast`) image, to produce the data files the player loads. It takes disk images
+  only: unpack archives (`.sit`, `.zip`, `.7z`) first, and use an uncompressed image rather than
+  a compressed Disk Copy 6 one.
 
 ## Playing
 
@@ -161,7 +163,9 @@ Its movies' stock MacroMind sounds (explosions, footsteps, birds and so on) are 
 instructions for MacroMind's synthesizer rather than recordings, and the converter can't
 play those yet, so those sound effects are silent. Cyan's own sounds play normally. The
 1993 CD release (version 1.2) has none of these gaps. The floppy edition this was tested with
-is Cyan's 1992 version 1.6; the 1989 original hasn't been tried.
+is Cyan's 1992 version 1.6; the 1989 original hasn't been tried. Some copies of the floppy
+image going around were saved after someone played them, which HyperCard does as you go: in
+one, Osmo's ship door on the first card already starts open.
 
 | Module | Does |
 |---|---|
