@@ -264,6 +264,7 @@ class Exporter:
         self.compiling_script = ''
         self.compiling_name = ''
         self.hc_patterns = ''     # HyperCard's PAT# 128 as hex, 16 digits per pattern
+        self.stack_patterns = []  # (stack, its own 40 patterns as hex): the ones HyperCard paints with
         self.fonts = {}           # (stack handle or -1, family, size) -> font record (see font_record)
         self.picts = []           # (stack handle or -1, PICT id, image): pictures add-ons draw
         self.stack_scripts = {}   # stack handle -> all its scripts, lower case
@@ -308,6 +309,11 @@ class Exporter:
         if f.type == b'APPL' or (len(f.path) == 1 and f.name == 'Cosmic Osmo' and self.app_stack < 0):
             self.app_stack = sh
         stack_obj = self.objs[sh]
+        # each stack saves its pattern palette in its header, and HyperCard paints with that one
+        # (the painting room's middle gray, pattern 14, is a checkerboard there, not PAT#'s lines)
+        pats = f.data[0x2C0:0x2C0 + 320]
+        if len(pats) == 320:
+            self.stack_patterns.append((sh, pats.hex().upper()))
         stack_obj.stack = sh
         # The CD's stacks run from the disc, which HyperCard can't write: it drops changes to a
         # card's picture when you leave it (CO.25's chalkboard is erased that way). The installer
@@ -773,7 +779,8 @@ class Exporter:
             w.ints([sh, cid])
             w.str(name)
             w.ints([img, hx, hy])
-        w.str(self.hc_patterns)
+        # PAT# 128's table, then ";stack=table" for each stack (older players read just the first)
+        w.str(self.hc_patterns + ''.join(f';{sh}={hx}' for sh, hx in self.stack_patterns))
         w.int(len(self.fonts))
         w.int(sum(len(rec) for rec in self.fonts.values()))
         for (sh, fam, size), rec in sorted(self.fonts.items()):
