@@ -26,7 +26,8 @@ from . import pict as macpict
 from . import clib, compiler, director, dirrender, disk, notes, rsrc, sound, stack as hcstack, synth, vmspec
 
 MAGIC = 0x4F4D534F      # 'OSMO'
-VERSION = 3
+NO_REF = -32768         # a movie frame without a sprite
+VERSION = 4
 KIND = {k: i for i, k in enumerate(vmspec.OBJ_KINDS)}
 
 # object flags
@@ -874,7 +875,11 @@ class Exporter:
                         slot = self.csnd_slots.get((512 + typ, val), 0)
                 sounds.append(slot)
             tempo = fr.tempo if 0 < fr.tempo <= 120 else 0
-            frames.append((tempo, sounds[0], sounds[1], sprites))
+            # the registration point of the frame's first sprite: the 1991 CD's VideoWorks
+            # add-on puts that of the first frame a range plays at vwLocation h,v
+            first = next((sp for sp in fr.sprites if sp.active and sp.type == 1 and sp.cast in mv.cast), None)
+            ref = (first.x, first.y) if first is not None else (NO_REF, NO_REF)
+            frames.append((tempo, sounds[0], sounds[1], sprites, ref))
         self.movies.append((f.name, frames))
 
     def write_movies(self):
@@ -886,8 +891,8 @@ class Exporter:
             # in the movie's first non-empty frame at h,v
             ref = self.movie_refs.get(name, (0, 0))
             body.ints([len(frames), ref[0], ref[1]])
-            for tempo, s1, s2, sprites in frames:
-                body.ints([tempo, s1, s2, len(sprites)])
+            for tempo, s1, s2, sprites, fref in frames:
+                body.ints([tempo, s1, s2, len(sprites), fref[0], fref[1]])
                 for sp in sprites:
                     body.ints(sp)
         head = Writer()
