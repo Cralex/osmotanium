@@ -160,12 +160,14 @@ cursors, fonts, sounds and Director movies. Two more commands help with investig
 `python -m osmoconv extract <image> <folder>` dumps every card as a PNG, the scripts as JSON,
 the sounds as WAV and the movies' frames. `tools/show.py` prints one card's scripts.
 
-**The earlier CD release** (files dated 1991, HyperCard 1.2.5 stacks, with the game in "Cosmic Osmo (11kHz)" and
-"Cosmic Osmo (22kHz)" folders) converts too, from its 22 kHz copy, and plays in the CD player.
-Its movies' stock MacroMind sounds (explosions, footsteps, birds and so on) are stored as
-instructions for MacroMind's synthesizer rather than recordings, and the converter can't
-play those yet, so those sound effects are silent. Cyan's own sounds play normally. The
-1993 CD release (version 1.2) has none of these gaps. The floppy edition this was tested with
+**The earlier CD release** (files dated 1991, HyperCard 1.2.5 stacks, with the game in
+"Cosmic Osmo (11kHz)" and "Cosmic Osmo (22kHz)" folders) converts too, from its 22 kHz copy,
+and plays in its own player build, `player-cd1991`. Its movies' stock MacroMind sounds
+(explosions, footsteps, birds, the machine gun and so on) are stored as scripts for the
+synthesizer in its MacroMind Player 2.0 rather than as recordings; the converter runs them
+as that player did (`synth.py`, with the waveform and note table read from the disk), and
+like the original, the player stops one when the movie's score lets go of it. The floppy
+edition this was tested with
 is Cyan's 1992 version 1.6; the 1989 original hasn't been tried. Some copies of the floppy
 image going around were saved after someone played them, which HyperCard does as you go: in
 one, Osmo's ship door on the first card already starts open.
@@ -177,6 +179,7 @@ one, Osmo's ship door on the first card already starts open.
 | `hypertalk.py`, `compiler.py`, `vmspec.py` | HyperTalk parsing; compiling to the player's bytecode; the shared instruction set |
 | `director.py`, `dirrender.py` | MacroMind Director 3 movies: cast, bitmaps, score; compositing frames with 1-bit inks |
 | `sound.py`, `notes.py` | `snd ` resources to WAV; HyperCard's `play` notes rendered at pitch |
+| `synth.py` | the 1991 CD's MacroMind synthesizer sounds (scripts and the explosions' noise routine) |
 | `fonts.py`, `pict.py` | Bitmap fonts (the game's, Apple's or the stand-ins); 1-bit PICTs |
 | `export.py`, `clib.py` | Writing the player's data files and `audio.vox` |
 
