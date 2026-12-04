@@ -235,6 +235,10 @@ def part_flags(p):
 class Exporter:
     def __init__(self, image_path, font_paths=()):
         self.files = disk.read_volume(image_path)
+        # The first CD release has the game twice, with 11 kHz sound (VideoWorks movies) and
+        # 22 kHz; its launcher picks 22 kHz on any Mac with over 1 MB free, so use that one.
+        if any(f.path[0].endswith('(22kHz)') for f in self.files):
+            self.files = [f for f in self.files if not f.path[0].endswith('(11kHz)')]
         self.font_paths = list(font_paths)
         self.objs = []
         self.images = ImageStore()
@@ -277,7 +281,7 @@ class Exporter:
         self.add_dial_tones()
         self.add_system_fonts()
         for f in self.files:
-            if f.type == b'VWMD':
+            if f.type in (b'VWMD', b'VWPR'):    # Director movie / its "protected" form
                 self.add_movie(f)
         # compile scripts once all objects exist
         for o in self.objs:
@@ -299,7 +303,9 @@ class Exporter:
         # data folder ("Cosmic Osmo"); scripts mean the data-folder one, so rename the app's.
         name = f.name + ' (application)' if f.type == b'APPL' else f.name
         sh = self.new(Obj('stack', name=name, script=st.script, where=f'{name} stack'))
-        if f.type == b'APPL':
+        # the game starts in the application; the first CD release has none, and starts in the
+        # "Cosmic Osmo" stack at the top of the disc instead
+        if f.type == b'APPL' or (len(f.path) == 1 and f.name == 'Cosmic Osmo' and self.app_stack < 0):
             self.app_stack = sh
         stack_obj = self.objs[sh]
         stack_obj.stack = sh
@@ -453,6 +459,9 @@ class Exporter:
                 continue    # already added as a stack
             if f.type == b'APPL':
                 self.add_rsrc(f.rsrc, -1)
+            elif f.type == b'rsrc' and f.data[4:8] != b'STAK':
+                # a resource file the scripts open (the first CD release's CO.Resources)
+                self.add_rsrc(f.rsrc, -1)
 
     def render_tune(self, voice, tempo, note_text):
         """play "voice" tempo n notes -> clip slot of the pre-rendered tune (None: play as is)."""
@@ -595,9 +604,10 @@ class Exporter:
             self.sounds.append((-1, f'__dtmf_{key}', len(self.clips)))
 
     def add_csnd(self):
-        """The floppy's MacroMind Sounds file (banks of samples used by movies)."""
+        """The MacroMind Sounds file (banks of samples used by movies): type MMSD on the floppy,
+        DATA in the first CD release."""
         for f in self.files:
-            if f.type != b'MMSD':
+            if f.type not in (b'MMSD', b'DATA') or f.data[4:8] == b'STAK':
                 continue
             for rid, r in rsrc.parse(f.rsrc).get('CSND', {}).items():
                 for i, snd in enumerate(sound.decode_csnd_bank(r.data), 1):

@@ -64,16 +64,17 @@ class Stack:
         return woba.decode(raw) if raw else None
 
 
-def _parse_layer(b, kind):
+def _parse_layer(b, kind, hc1=False):
     lid = struct.unpack('>i', b[8:12])[0]
-    bmap = struct.unpack('>i', b[16:20])[0]
-    flags = struct.unpack('>H', b[20:22])[0]
+    # HyperCard 1.x headers lack the 4-byte filler after the id, so later fields come 4 earlier
+    k = 12 if hc1 else 16
+    bmap = struct.unpack('>i', b[k:k + 4])[0]
+    flags = struct.unpack('>H', b[k + 4:k + 6])[0]
     bkgd = None
+    o = 32 if hc1 else 36
     if kind == 'CARD':
-        bkgd = struct.unpack('>i', b[36:40])[0]
-        o = 40
-    else:
-        o = 36
+        bkgd = struct.unpack('>i', b[o:o + 4])[0]
+        o += 4
     nparts, _next_id, _psize, ncontents, _csize = struct.unpack('>HHIHI', b[o:o + 14])
     o += 14
     parts = []
@@ -96,6 +97,12 @@ def _parse_layer(b, kind):
     contents = {}
     runs = {}
     for _ in range(ncontents):
+        if hc1:  # HyperCard 1.x: part id, then the text up to a null (no length, no styles)
+            pid = struct.unpack('>h', b[o:o + 2])[0]
+            end = b.index(b'\0', o + 2)
+            contents[pid] = b[o + 2:end].decode(TEXT).replace('\r', '\n')
+            o = end + 1
+            continue
         pid, size = struct.unpack('>hH', b[o:o + 4])
         body = b[o + 4:o + 4 + size]
         if body[:1] == b'\0':
@@ -115,6 +122,7 @@ def parse(data):
     if data[4:8] != b'STAK':
         raise ValueError('not a HyperCard stack')
     st = Stack(script='', card_order=[])
+    hc1 = struct.unpack('>I', data[16:20])[0] < 9  # stack format 1-8: HyperCard 1.x
     pages = []
     o = 0
     while o + 12 <= len(data):
@@ -129,10 +137,10 @@ def parse(data):
                 st.card_size = (w, h)
             st.script = _cstr(blk, 0x600)[0]
         elif btype == 'CARD':
-            lay = _parse_layer(blk, 'CARD')
+            lay = _parse_layer(blk, 'CARD', hc1)
             st.cards[lay.id] = lay
         elif btype == 'BKGD':
-            lay = _parse_layer(blk, 'BKGD')
+            lay = _parse_layer(blk, 'BKGD', hc1)
             st.bkgds[lay.id] = lay
         elif btype == 'STBL':
             # text styles of styled field text: id, run count, (2 unused words), font, style, size;
@@ -146,6 +154,8 @@ def parse(data):
                 sfont, sstyle, ssize = struct.unpack('>hhh', e[12:18])
                 st.styles[sid] = (sfont, -1 if sstyle == -1 else (sstyle >> 8) & 0xFF, ssize)
         elif btype == 'BMAP':
+            if hc1:  # give it HyperCard 2's 4-byte filler after the id, so the decoder reads both
+                blk = blk[:12] + bytes(4) + blk[12:]
             st.bitmaps[struct.unpack('>i', blk[8:12])[0]] = blk
         elif btype == 'LIST':
             list_blk = blk
@@ -154,18 +164,20 @@ def parse(data):
         elif btype == 'TAIL':
             break
         o += size
-    st.card_order = _card_order(list_blk, {struct.unpack('>i', p[8:12])[0]: p for p in pages})
+    st.card_order = _card_order(list_blk, {struct.unpack('>i', p[8:12])[0]: p for p in pages}, hc1)
     return st
 
 
-def _card_order(list_blk, pages):
+def _card_order(list_blk, pages, hc1=False):
     """Card ids in stack order, from the LIST block's page table."""
-    npages = struct.unpack('>I', list_blk[16:20])[0]
-    entry_size = struct.unpack('>H', list_blk[28:30])[0]
+    d = 4 if hc1 else 0  # HyperCard 1.x: the LIST header lacks the filler after the id
+    npages = struct.unpack('>I', list_blk[16 - d:20 - d])[0]
+    entry_size = struct.unpack('>H', list_blk[28 - d:30 - d])[0]
     order = []
     for i in range(npages):
-        pid = struct.unpack('>i', list_blk[48 + 6 * i:52 + 6 * i])[0]
-        ncards = struct.unpack('>H', list_blk[52 + 6 * i:54 + 6 * i])[0]
+        t = 48 + 6 * i
+        pid = struct.unpack('>i', list_blk[t:t + 4])[0]
+        ncards = struct.unpack('>H', list_blk[t + 4:t + 6])[0]
         page = pages[pid]
         for j in range(ncards):
             e = 24 + entry_size * j

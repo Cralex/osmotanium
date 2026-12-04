@@ -91,7 +91,8 @@ def parse(fork):
     cf = next(iter(res['VWCF'].values())).data
     top, left, bottom, right = struct.unpack('>hhhh', cf[4:12])
     cast_start, cast_end = struct.unpack('>HH', cf[12:16])
-    version = struct.unpack('>H', cf[36:38])[0]
+    # (the first CD release's older movies have a shorter VWCF, without the version)
+    version = struct.unpack('>H', cf[36:38])[0] if len(cf) >= 38 else 0
     mv = Movie(version, (left, top, right, bottom), resources=res)
 
     if 'VWCR' in res:

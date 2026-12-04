@@ -95,7 +95,7 @@ FUNCTIONS = [
     'random', 'abs', 'round', 'trunc', 'sqrt', 'length', 'value', 'chartonum', 'numtochar',
     'offset', 'max', 'min', 'average', 'sum', 'paramcount', 'param', 'params', 'screenrect',
     'there', 'isa', 'tool', 'version', 'number', 'target', 'systemversion',
-    'heapspace', 'shorttarget', 'convertdate',
+    'heapspace', 'shorttarget', 'convertdate', 'longversion',
 ]
 
 # Object and global properties (GETPROP/SETPROP).

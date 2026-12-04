@@ -77,6 +77,8 @@ CSND_RATES = {1: 22255, 2: 11127, 3: 7418, 4: 5564}
 
 def decode_csnd_bank(data):
     """Return [Sound or None] for each slot of a CSND bank (None = empty slot)."""
+    if data[:4] != b'\0\0\x60\x4e':
+        return []   # not a sample bank (the first CD release has small ones of another kind)
     count = struct.unpack('>H', data[4:6])[0]
     offs = struct.unpack(f'>{count}I', data[6:6 + 4 * count])
     sounds = []

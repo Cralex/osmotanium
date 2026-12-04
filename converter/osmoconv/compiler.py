@@ -22,7 +22,7 @@ THE_FUNCTION_NAMES = {'ticks': 'ticks', 'tick': 'ticks', 'seconds': 'seconds', '
                       'commandkey': 'commandkey', 'cmdkey': 'commandkey', 'optionkey': 'optionkey',
                       'shiftkey': 'shiftkey', 'paramcount': 'paramcount', 'params': 'params',
                       'screenrect': 'screenrect', 'tool': 'tool', 'version': 'version',
-                      'long version': 'version', 'short date': 'date', 'long date': 'date',
+                      'long version': 'longversion', 'short date': 'date', 'long date': 'date',
                       'abbr date': 'date', 'short time': 'time', 'long time': 'time',
                       'target': 'target', 'short target': 'shorttarget', 'long target': 'target',
                       'systemversion': 'systemversion', 'heapspace': 'heapspace',
