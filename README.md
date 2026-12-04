@@ -30,10 +30,13 @@ You need your own disk image of Cosmic Osmo, Python 3 and ScummVM 2.6.1 or later
    `--fonts` to use Apple's own fonts (see [Fonts](#fonts)).
 2. **Add the player.** Copy `Osmo.ags` and `acsetup.cfg` for your edition into the same folder.
    There's no published build yet, so for now build them yourself (see
-   [Building the player](#building-the-player)): `player-cd` for the CD, `player-floppy` for the
-   floppy, or the `release-` builds without the debug log.
+   [Building the player](#building-the-player)): `player-cd` for the 1993 CD (version 1.2),
+   `player-cd1991` for the earlier CD (HyperCard 1.x stacks, `.toast` images),
+   `player-floppy` for the floppy, or the `release-` builds without the debug log.
 3. **Play.** In ScummVM, choose Add Game… and pick that folder. ScummVM lists it as an
-   unknown AGS game, "Cosmic Osmo (CD)" or "Cosmic Osmo (Floppy)"; that's expected.
+   unknown AGS game, "Cosmic Osmo (CD)", "Cosmic Osmo (CD 1991)" or "Cosmic Osmo (Floppy)";
+   that's expected. Each edition has its own save folder, so convert each one into its own
+   folder and they won't share progress.
 
 ## Keys
 
@@ -201,14 +204,15 @@ powershell -ExecutionPolicy Bypass -File player\build.ps1 -Target player-cd
 The game lands in `build\out\<target>\Data` (`Osmo.ags`, `acsetup.cfg`). If the editor stalls
 on a dialog, the script saves a screenshot of the desktop to `build/`.
 
-Targets: `player-cd` and `player-floppy` (the game, writing a debug log to the save folder);
-`release-cd` and `release-floppy` (no log, and AGS's debug mode off: for playing, and for slower
-ScummVM platforms); `test` (runtime checks of the AGS features the player relies on). The player
-is the same for both editions; each build carries its edition's title, ids and save folder.
+Targets: `player-cd`, `player-cd1991` and `player-floppy` (the game, writing a debug log to the
+save folder); `release-cd`, `release-cd1991` and `release-floppy` (no log, and AGS's debug mode
+off: for playing, and for slower ScummVM platforms); `test` (runtime checks of the AGS features
+the player relies on). The player is the same for every edition; each build carries its
+edition's title, ids and save folder.
 
-**GitHub Actions** builds the two test players (`player-cd`, `player-floppy`) whenever a push
-changes the player, and on demand (the *Build player* workflow: all four targets in parallel,
-one target, or `release` for both release players). `tools/cibuild.sh [target]` runs it, waits and downloads the players to `build/vm/<target>/Data`; if a build
+**GitHub Actions** builds the three test players whenever a push changes the player, and on
+demand (the *Build player* workflow: every target in parallel, one target, or `release` for the
+release players). `tools/cibuild.sh [target]` runs it, waits and downloads the players to `build/vm/<target>/Data`; if a build
 fails, its `diagnostics-<target>` artifact holds the screenshot and the generated project.
 
 ### Developer tools (macOS or Linux)
