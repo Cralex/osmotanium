@@ -128,6 +128,40 @@ def cursor_image(data):
     return Image(16, 16, [black, white]), h, v
 
 
+# A pointing hand of our own, for a disk without one: the first CD release ran in HyperCard
+# 1.2.5, whose browse hand isn't on the disk. '#' black, '.' white, ' ' clear; hotspot (5, 1).
+FALLBACK_HAND = [
+    '     ##         ',
+    '    #..#        ',
+    '    #..#        ',
+    '    #..#        ',
+    '    #..###      ',
+    '    #..#..##    ',
+    ' ## #..#..#.#   ',
+    '#..##.....#..#  ',
+    '#...#........#  ',
+    ' #...........#  ',
+    '  #..........#  ',
+    '  #.........#   ',
+    '   #........#   ',
+    '    #......#    ',
+    '    #......#    ',
+    '    ########    ',
+]
+
+
+def fallback_hand():
+    """FALLBACK_HAND as CURS resource data (picture, mask, hotspot v, h)."""
+    pic, mask = bytearray(32), bytearray(32)
+    for y, row in enumerate(FALLBACK_HAND):
+        for x, c in enumerate(row):
+            if c != ' ':
+                mask[y * 2 + (x >> 3)] |= 0x80 >> (x & 7)
+            if c == '#':
+                pic[y * 2 + (x >> 3)] |= 0x80 >> (x & 7)
+    return bytes(pic + mask) + struct.pack('>hh', 1, 5)
+
+
 def icon_image(data):
     """ICON resource: 32x32, 1 bit per pixel. HyperCard draws an icon opaque inside its outline
     (white enclosed by black stays white) and transparent outside, so set 1 is the enclosed
@@ -279,6 +313,9 @@ class Exporter:
         for f in stacks:
             self.add_stack(f)
         self.add_resources()
+        if not any(name.lower() == 'hand' for _sh, _cid, name, *_ in self.cursors):
+            img, hx, hy = cursor_image(fallback_hand())
+            self.cursors.append((-1, 0, 'Hand', self.images.add(img), hx, hy))
         self.add_csnd()
         self.add_dial_tones()
         self.add_system_fonts()
