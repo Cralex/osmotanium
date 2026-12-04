@@ -1,8 +1,8 @@
 name: Build player
 
-# Builds the game players (CD and floppy, with and without the debug log) in parallel. A push
-# that changes the player builds the two test players; on demand it builds all four, or one
-# target ("release" for both release players).
+# Builds the game players (1993 CD, 1991 CD and floppy, with and without the debug log) in
+# parallel. A push that changes the player builds the test players; on demand it builds all of
+# them, or one target ("release" for all the release players).
 on:
   push:
     branches: [main]
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: One build target (see player/build.ps1), "release" for both release players, or empty for all four
+        description: One build target (see player/build.ps1), "release" for all the release players, or empty for all of them
         default: ''
 
 jobs:
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(github.event_name == 'push' && '["player-cd","player-floppy"]' || inputs.target == 'release' && '["release-cd","release-floppy"]' || inputs.target && format('["{0}"]', inputs.target) || '["player-cd","player-floppy","release-cd","release-floppy"]') }}
+        target: ${{ fromJSON(github.event_name == 'push' && '["player-cd","player-floppy","player-cd1991"]' || inputs.target == 'release' && '["release-cd","release-floppy","release-cd1991"]' || inputs.target && format('["{0}"]', inputs.target) || '["player-cd","player-floppy","player-cd1991","release-cd","release-floppy","release-cd1991"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

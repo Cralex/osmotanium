@@ -154,8 +154,9 @@ def icon_image(data):
 DRAW_OPAQUE, DRAW_BLACK, DRAW_GHOST, DRAW_REVERSE = range(4)
 # Director QuickDraw shape sprites: 2 rect, 3 round rect, 4 oval, 5/6 lines, 12-14 outlined shapes
 SHAPE_TYPES = (2, 3, 4, 5, 6, 12, 13, 14, 15)
-# Floppy movies use MacroMind's sound library: score sound type = bank, value = slot.
-CSND_BANK_RESOURCE = {1: 513, 2: 514, 3: 515, 4: 516, 5: 517, 6: 518, 14: 526, 15: 527, 16: 528}
+# Floppy and 1991 CD movies use MacroMind's sound library: score sound type n (a menu in the
+# Sound menu, 1-22) is CSND bank 512 + n, and the value is the slot in it.
+CSND_FIRST_TYPE, CSND_LAST_TYPE = 1, 22
 
 
 def cast_image(m, ink, movie):
@@ -687,8 +688,8 @@ class Exporter:
                 if val:
                     if typ == 23:
                         slot = cast_slots.get(val, 0)
-                    elif typ in CSND_BANK_RESOURCE:
-                        slot = self.csnd_slots.get((CSND_BANK_RESOURCE[typ], val), 0)
+                    elif CSND_FIRST_TYPE <= typ <= CSND_LAST_TYPE:
+                        slot = self.csnd_slots.get((512 + typ, val), 0)
                 sounds.append(slot)
             tempo = fr.tempo if 0 < fr.tempo <= 120 else 0
             frames.append((tempo, sounds[0], sounds[1], sprites))

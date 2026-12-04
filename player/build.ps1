@@ -53,12 +53,15 @@ switch ($Target) {
         python (Join-Path $Root "player\tools\make_project.py") (Join-Path $AgsDir "Templates") $Project `
             OsmoTest (Join-Path $Root "player\test\runtime_test.asc") --clip aTestSnd --nibble-font
     }
-    { $_ -in "player", "release", "player-cd", "release-cd", "player-floppy", "release-floppy" } {
-        # One player for both editions, built with each edition's own identity (what ScummVM
+    { $_ -in "player", "release", "player-cd", "release-cd", "player-floppy", "release-floppy", "player-cd1991", "release-cd1991" } {
+        # One player for every edition, built with each edition's own identity (what ScummVM
         # shows, the GUID and unique ID, the save folder); "release" leaves out the debug log.
         if ($Target -like "*floppy") {
             $Title = "Cosmic Osmo (Floppy)"; $Guid = "708dda4d-fdbb-4d2f-9c47-b4f1a5e10beb"; $UniqueId = 262110
             $Edition = "floppy disk"
+        } elseif ($Target -like "*cd1991") {
+            $Title = "Cosmic Osmo (CD 1991)"; $Guid = "426d88be-4391-4544-9b2b-b39e8bc4c5c6"; $UniqueId = 640445
+            $Edition = "1991 CD-ROM"
         } else {
             $Title = "Cosmic Osmo (CD)"; $Guid = "22461caa-d8de-43f6-a76b-1b43acd8d9b2"; $UniqueId = 563728
             $Edition = "CD-ROM"

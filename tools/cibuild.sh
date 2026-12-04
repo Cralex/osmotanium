@@ -1,16 +1,17 @@
 #!/bin/sh
 # Build players on GitHub Actions and download them: tools/cibuild.sh [target]
 #
-# Runs the "Build player" workflow on the pushed main branch: all four game targets, one
-# (player-cd, player-floppy, release-cd, release-floppy), or "release" for both release ones;
+# Runs the "Build player" workflow on the pushed main branch: every game target, one
+# (player-cd, player-floppy, player-cd1991, release-cd, release-floppy, release-cd1991), or
+# "release" for all the release ones;
 # waits for it, and puts each result in build/vm/<target>/Data (Osmo.ags, acsetup.cfg).
 # Push your changes first: the workflow builds what's on GitHub. Needs the GitHub CLI (gh).
 set -e
 here="$(cd "$(dirname "$0")/.." && pwd)"
 target="${1:-}"
 case "$target" in
-  ''|release|player-cd|player-floppy|release-cd|release-floppy) ;;
-  *) echo "unknown target '$target' (player-cd, player-floppy, release-cd, release-floppy, release)" >&2; exit 2 ;;
+  ''|release|player-cd|player-floppy|player-cd1991|release-cd|release-floppy|release-cd1991) ;;
+  *) echo "unknown target '$target' (player-cd, player-floppy, player-cd1991, release-cd, release-floppy, release-cd1991, release)" >&2; exit 2 ;;
 esac
 gh workflow run "Build player" -f target="$target" >/dev/null
 sleep 8
