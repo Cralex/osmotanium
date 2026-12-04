@@ -10,7 +10,7 @@ No game data is included. The port has two parts:
 - **player/**: an original card-player game for AGS 3.5.1 (which ScummVM runs). It contains
   nothing of Cyan's; it plays whatever data it's given, as HyperCard would.
 - **converter/**: a tool you run on your own copy of the game, a floppy (`.img`) or CD
-  (`.iso`) image, to produce the data files the player loads.
+  (`.iso` or `.toast`) image, to produce the data files the player loads.
 
 ## Playing
 
@@ -96,6 +96,8 @@ comes from the game's scripts or artwork, not from the port:
   so you have to hold the button down until it comes round: about 17 seconds here, and longer
   on the Macs of the time. Its cursor animation also stops after the first few frames for
   the same reason. Moving the match over a bone (or the top-left corner) ends it too.
+- **The X is already painted on the doghouse wall** (floppy, CO.8). The floppy was shipped
+  with the X showing; on the CD it's hidden until you use the paint can.
 - **The Mac is on again when you come back** (floppy, CO.5). The doorway, the phone and
   the close-ups all return to the room view with the Mac switched on.
 - **The light switch flashes twice on one click** (CD, CO.11). It flashes while the button
@@ -152,6 +154,13 @@ cursors, fonts, sounds and Director movies. Two more commands help with investig
 `python -m osmoconv survey <image>` summarises an image, and
 `python -m osmoconv extract <image> <folder>` dumps every card as a PNG, the scripts as JSON,
 the sounds as WAV and the movies' frames. `tools/show.py` prints one card's scripts.
+
+**The first CD release** (HyperCard 1.2.5 stacks, with the game in "Cosmic Osmo (11kHz)" and
+"Cosmic Osmo (22kHz)" folders) converts too, from its 22 kHz copy, and plays in the CD player.
+Its movies' stock MacroMind sounds (explosions, footsteps, birds and so on) are stored as
+instructions for MacroMind's synthesizer rather than recordings, and the converter can't
+play those yet, so those sound effects are silent. Cyan's own sounds play normally. The
+later CD release has none of these gaps.
 
 | Module | Does |
 |---|---|
