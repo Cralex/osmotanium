@@ -1,13 +1,13 @@
 """Print a card's scripts and parts (with its background's), for investigating issues.
 
-  .venv/bin/python tools/show.py <cd|floppy> <stack> <card id> [--bkgd]
+  .venv/bin/python tools/show.py <cd|floppy|toast> <stack> <card id> [--bkgd]
 """
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'converter'))
 from osmoconv import disk, stack  # noqa: E402
 
-IMAGES = {'cd': 'Cosmic Osmo CD.iso', 'floppy': 'Cosmic Osmo.img'}
+IMAGES = {'cd': 'Cosmic Osmo CD.iso', 'floppy': 'Cosmic Osmo.img', 'toast': 'Cosmic_Osmo_CD.toast'}
 
 
 def main(argv):
