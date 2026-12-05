@@ -117,6 +117,10 @@ comes from the game's scripts or artwork, not from the port:
 - **Turning a page shows the old page again before the new one fades in** (1991 CD, CO.15).
   Its page-turn movie ends without movieNoUpdate, so HyperCard redraws the card before the
   dissolve; the 1993 CD added it, keeping the turned page on screen.
+- **One baby Osmo's nose honks at two pitches** (1991 CD, CO.15's family page, the bottom-right
+  baby). Its script says `play nosehonk1 tempo c5` with the tempo's number missing, so the
+  press plays the honk at its recorded pitch (middle C) and the release an octave higher. The 1993 CD
+  added the tempo.
 - **The Morse key sounds like Osmo's nose** (CO.13). It plays the same sound.
 - **Either fish in the microscope moves both** (CD, CO.25). Both fish play the same movie, which
   moves the left fish and then the right one.
