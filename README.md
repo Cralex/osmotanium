@@ -121,6 +121,9 @@ comes from the game's scripts or artwork, not from the port:
   baby). Its script says `play nosehonk1 tempo c5` with the tempo's number missing, so the
   press plays the honk at its recorded pitch (middle C) and the release an octave higher. The 1993 CD
   added the tempo.
+- **The professor's face goes blank for a moment when you beat him** (CD, CO.25). Right after
+  the coffee splash, one frame of his losing animation has his head and nose but no eyes or
+  mouth.
 - **The Morse key sounds like Osmo's nose** (CO.13). It plays the same sound.
 - **Either fish in the microscope moves both** (CD, CO.25). Both fish play the same movie, which
   moves the left fish and then the right one.
