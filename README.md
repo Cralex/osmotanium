@@ -135,9 +135,8 @@ comes from the game's scripts or artwork, not from the port:
   belong to the background, which HyperCard always draws beneath the card's picture.
 - **A radio station goes quiet for a moment now and then** (CO.22's kit radio). The station
   buttons name 17 and 19 parts for songs the disc has only 16 and 18 parts of.
-- **The background behind the secretary shifts slightly** (CO.7), and **the dog's
-  closed-eyes frame doesn't quite match the picture** (CD). Each animation brings its own
-  copy of that part of the picture, and the copies differ by a few pixels.
+- **The background behind the secretary shifts slightly** (CO.7). The animation brings its
+  own copy of that part of the picture, and the copy differs by a few pixels.
 
 ## Fonts
 
