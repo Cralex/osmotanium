@@ -27,8 +27,7 @@ PINK = (255, 0, 255)             # transparent in AGS sprites
 LIT, DARK = 9099, 3288           # cockpit backgrounds
 CARDS = {LIT: (20232, 10940, 4920, 13474),      # Vegi, Osmo, Fish, Japan
          DARK: (22478, 18601, 14774, 15851)}    # the same planets with the lights off
-SEEDS = [(45, 140), (95, 140), (190, 140), (320, 140), (415, 140), (467, 140),
-         (145, 100), (205, 100), (300, 100), (370, 100)]
+SEEDS = [(45, 140), (95, 140), (190, 140), (320, 140), (415, 140), (467, 140)]
 LOGO_CENTRE = (258, 140)
 
 
