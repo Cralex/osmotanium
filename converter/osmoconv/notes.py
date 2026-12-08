@@ -3,7 +3,7 @@ each note plays the voice sample at the note's pitch for the note's length.
 
 Notes: letter a-g or r (rest), optional # or b, optional octave (carries over, default 4),
 optional duration w h q e s t x (carries over, default q), optional '.' (dotted) and '3' (triplet).
-Tempo (default 200, as in HyperCard) is quarter notes per minute. c4 is MIDI note 60 (middle C).
+Tempo (default 120, as in HyperCard) is quarter notes per minute. c4 is MIDI note 60 (middle C).
 A number is a MIDI note number (CO.21's bells: play jingle 47 + pitch).
 """
 import re
@@ -43,9 +43,9 @@ def parse(notes):
 
 def render(voice: Sound, notes, tempo=None):
     """8-bit unsigned mono PCM at OUT_RATE."""
-    tempo = float(tempo) if tempo else 200.0
+    tempo = float(tempo) if tempo else 120.0
     if tempo <= 0:
-        tempo = 200.0
+        tempo = 120.0
     seq = parse(notes)
     if not seq:
         seq = [(voice.base_note, 1)]
