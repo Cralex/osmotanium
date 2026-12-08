@@ -717,15 +717,15 @@ class Exporter:
 
     def add_pitch_clips(self):
         """Voices played at notes or tempos computed at run time (CO.25's babies and cutout,
-        CO.1's and CO.9's boings): the voice at each MIDI note 36-96, at its natural length up to
-        2 seconds (a quarter note at tempo 30), named __pitch:voice:note. The player stops one
-        when its note's time is up."""
+        CO.1's and CO.9's boings, CO.11's harpsichord elevator up to note 105): the voice at each
+        MIDI note 24-120, at its natural length up to 2 seconds (a quarter note at tempo 30), named
+        __pitch:voice:note. The player stops one when its note's time is up."""
         done = {}
         for key, voice in sorted(self.voices.items(), key=lambda kv: (kv[0][0], kv[0][1])):
             sh, name = key
             if name not in self.pitch_voices or voice.width != 1 or voice.channels != 1:
                 continue
-            for midi in range(36, 97):
+            for midi in range(24, 121):
                 dk = (bytes(voice.pcm), voice.rate, voice.base_note, midi)
                 if dk not in done:
                     step = (2 ** ((midi - voice.base_note) / 12.0)) * voice.rate / notes.OUT_RATE
