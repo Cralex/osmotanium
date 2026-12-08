@@ -617,7 +617,8 @@ class HandlerCompiler:
             self.objref(e)
             self.emit('GETCONT')
         elif k == 'msgbox':
-            self.pushc('')
+            # the message box's contents (msgtext is internal: no script calls it by name)
+            self.emit('CALLB', FUNC_INDEX['msgtext'], 0)
         elif k == 'isa':
             _, typ, inner, neg = e
             self.expr(inner)

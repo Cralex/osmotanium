@@ -851,6 +851,12 @@ class ExprParser:
             r = self.prop_without_the()
             if r is not None:
                 return r
+        # a one-argument function without "the": "length of it" (the 1991 CD's CO.Hard Disk
+        # reads what you type that way)
+        if w in UNARY_FUNCS and self.peekw(1) == 'of':
+            self.take()
+            self.take()
+            return ('call', w, [self.expr(6)])
         # objects as values (contents of fields, names...)
         obj = self.object_ref()
         if obj is not None:
