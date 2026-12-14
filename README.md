@@ -137,6 +137,9 @@ comes from the game's scripts or artwork, not from the port:
   buttons name 17 and 19 parts for songs the disc has only 16 and 18 parts of.
 - **The background behind the secretary shifts slightly** (CO.7). The animation brings its
   own copy of that part of the picture, and the copy differs by a few pixels.
+- **Ship Chip Lander's attract mode always shows the rocket** (CD arcade machine). The game
+  itself flies the ship of the chip in the socket, but the demo between games is a recorded
+  animation of the rocket, the first chip's ship.
 
 ## Fonts
 
