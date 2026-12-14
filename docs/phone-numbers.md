@@ -8,7 +8,7 @@ same script, so they answer the same numbers; only the phone you dial from is di
 | Number   | Who answers                                    | Editions    |
 |----------|------------------------------------------------|-------------|
 | 555-7172 | Osmo's ship                                    | all         |
-| 555-2238 | Osmo's house (a message in four parts)         | all         |
+| 555-2238 | Osmo's house (one message, four recordings in a row) | all   |
 | 555-1828 | Blind Mouse                                    | all         |
 | 555-7394 | the boat                                       | all         |
 | 555-8344 | Vegi Man                                       | all         |
