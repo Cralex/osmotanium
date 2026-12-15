@@ -47,6 +47,7 @@
   ol { padding-left: 1.2rem; margin: .4rem 0; }
   code { font: .9em ui-monospace, Menlo, Consolas, monospace; background: var(--mono-bg); padding: 0 .25em; border-radius: 3px; }
   footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
+  footer p { margin: .3rem 0; }
   footer a, section a { color: var(--accent); }
 </style>
 </head>
@@ -58,8 +59,9 @@
 
   <section>
     <h2><span class="n">1</span>Choose your disk image</h2>
-    <p>The floppy (<code>.img</code>), the 1993 CD (<code>.iso</code>) or the 1991 CD
-      (<code>.toast</code>). Unpack archives such as <code>.sit</code> or <code>.zip</code> first.</p>
+    <p>The floppy, the 1993 CD or the 1991 CD, as a disk image: <code>.iso</code>,
+      <code>.toast</code>, <code>.img</code>, a raw CD dump (<code>.bin</code>) or a
+      <code>.dmg</code>. Unpack archives such as <code>.sit</code> or <code>.zip</code> first.</p>
     <label class="file">Disk image <input type="file" id="image"></label>
     <details>
       <summary>More options</summary>
@@ -92,8 +94,10 @@
   </section>
 
   <footer>
-    <span id="ver"></span> · <a href="https://github.com/Cralex/osmotanium">Source, help and bug reports</a>.
-    Osmotanium is not affiliated with Cyan. Cosmic Osmo belongs to Cyan.
+    <p><span id="ver"></span> · <a href="https://github.com/Cralex/osmotanium">Source, help and bug reports</a></p>
+    <p>Osmotanium's code, automated testing and documentation were made by an AI (Claude);
+      the playtesting was done by a person, Cralex. Osmotanium isn't affiliated with Cyan:
+      Cosmic Osmo belongs to Cyan.</p>
   </footer>
 </main>
 <script>

@@ -17,14 +17,19 @@ No game data is included, and none is ever uploaded: you convert your own copy.
 
 You need ScummVM 2.6.1 or later and a disk image of one of these:
 
-| Edition | Image | Player |
-|---|---|---|
-| Floppy (version 1.6, 1992) | `.img` (raw or Disk Copy 4.2) | `floppy` |
-| CD (version 1.2, 1993) | `.iso` | `cd` |
-| CD (1991, HyperCard 1.x stacks) | `.toast` | `cd1991` |
+| Edition | Player |
+|---|---|
+| Floppy (version 1.6, 1992) | `floppy` |
+| CD (version 1.2, 1993) | `cd` |
+| CD (1991, HyperCard 1.x stacks) | `cd1991` |
 
-Unpack archives (`.sit`, `.zip`, `.7z`) first, and use an uncompressed image rather than a
-compressed Disk Copy 6 one. The 1989 original floppy and the 1990 CD haven't been tried.
+The converter tells the editions apart by their contents, and reads the usual image formats
+whatever their names: a plain image (`.iso`, `.toast`, `.img`, `.hfs`, a dump of your own disc
+or floppy), a raw CD dump with 2352-byte sectors (`.bin` or `.mdf`; choose the `.bin`, not the
+`.cue`), a `.dmg` (compressed or not), a Disk Copy 4.2 floppy image, or any of these in a
+MacBinary wrapper. Unpack archives (`.sit`, `.zip`, `.7z`) first. Disk Copy 6 compressed images
+aren't readable: use an uncompressed copy. The 1989 original floppy and the 1990 CD haven't
+been tried.
 
 ### In your browser
 
@@ -225,7 +230,7 @@ Cosmic Osmo is Cyan's; Osmotanium isn't affiliated with Cyan.
 ## The converter
 
 `python -m osmoconv.export <disk image> <output folder> [--fonts <file or disk image>]...`
-reads HFS disk images (raw or Disk Copy 4.2) and converts the stacks, scripts, pictures, icons,
+reads HFS disk images (the formats under [Playing](#playing)) and converts the stacks, scripts, pictures, icons,
 cursors, fonts, sounds and Director movies. Two more commands help with investigating:
 `python -m osmoconv survey <image>` summarises an image, and
 `python -m osmoconv extract <image> <folder>` dumps every card as a PNG, the scripts as JSON,
@@ -249,7 +254,7 @@ one, Osmo's ship door on the first card already starts open.
 
 | Module | Does |
 |---|---|
-| `disk.py`, `rsrc.py` | HFS disk images (via `machfs`), Mac resource forks |
+| `disk.py`, `rsrc.py` | HFS disk images (via `machfs`; unwrapping raw CD dumps, MacBinary, Disk Copy 4.2 and `.dmg`), Mac resource forks |
 | `stack.py`, `woba.py` | HyperCard 2 stacks; their WOBA-compressed 1-bit pictures |
 | `hypertalk.py`, `compiler.py`, `vmspec.py` | HyperTalk parsing; compiling to the player's bytecode; the shared instruction set |
 | `director.py`, `dirrender.py` | MacroMind Director 3 movies: cast, bitmaps, score; compositing frames with 1-bit inks |

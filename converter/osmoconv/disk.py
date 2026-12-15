@@ -1,4 +1,12 @@
-"""Read files (both forks) from a classic Mac HFS disk image."""
+"""Read files (both forks) from a classic Mac HFS disk image.
+
+Takes a raw volume or one behind an Apple partition map (.iso, .toast, .img, .hfs, an
+uncompressed .dmg), and unwraps a Disk Copy 4.2 image, a MacBinary file, a raw CD dump with
+2352- or 2448-byte sectors (.bin, .mdf) and a compressed .dmg (zlib, bzip2 or lzma).
+"""
+import plistlib
+import struct
+import zlib
 from dataclasses import dataclass
 
 import machfs
@@ -26,17 +34,93 @@ def _disk_copy_42(raw):
     return None
 
 
+def _macbinary(raw):
+    """The data fork of a MacBinary file (a disk image wrapped for downloading), else None."""
+    if len(raw) > 128 and raw[0] == 0 and raw[74] == 0 and raw[82] == 0 and 1 <= raw[1] <= 63:
+        size = int.from_bytes(raw[83:87], 'big')
+        if size > 0x600 and 128 + size <= len(raw):
+            return raw[128:128 + size]
+    return None
+
+
+SYNC = b'\x00' + b'\xff' * 10 + b'\x00'
+
+
+def _raw_sectors(raw):
+    """The 2048-byte user data of a raw CD dump (2352-byte sectors, or 2448 with subchannels),
+    else None."""
+    if raw[:12] != SYNC:
+        return None
+    for size in (2352, 2448):
+        if raw[size:size + 12] == SYNC:
+            break
+    else:
+        return None
+    out = bytearray()
+    for o in range(0, len(raw) - size + 1, size):
+        mode = raw[o + 15]
+        start = o + (24 if mode == 2 else 16)     # mode 2 form 1 has an 8-byte subheader
+        out += raw[start:start + 2048]
+    return bytes(out)
+
+
+def _dmg(raw):
+    """The disk inside a compressed .dmg (UDZO, UDBZ, ULMO; uncompressed parts too), else None."""
+    if len(raw) < 512 or raw[-512:-508] != b'koly':
+        return None
+    k = raw[-512:]
+    xml_off, xml_len = struct.unpack('>QQ', k[0xD8:0xE8])
+    plist = plistlib.loads(raw[xml_off:xml_off + xml_len])
+    parts = []
+    for blk in plist['resource-fork']['blkx']:
+        mish = blk['Data']
+        first_sector, = struct.unpack('>Q', mish[8:16])
+        data_start, = struct.unpack('>Q', mish[24:32])
+        count, = struct.unpack('>I', mish[200:204])
+        for i in range(count):
+            kind, _, sec, nsec, off, length = struct.unpack('>IIQQQQ', mish[204 + 40 * i:244 + 40 * i])
+            if kind == 0xFFFFFFFF:      # end of the table
+                break
+            at = (first_sector + sec) * 512
+            src = raw[data_start + off:data_start + off + length]
+            if kind == 1:
+                chunk = src
+            elif kind in (0, 2):        # zeroes, or a gap
+                chunk = bytes(nsec * 512)
+            elif kind == 0x80000005:
+                chunk = zlib.decompress(src)
+            elif kind == 0x80000006:
+                import bz2
+                chunk = bz2.decompress(src)
+            elif kind == 0x80000008:
+                import lzma
+                chunk = lzma.decompress(src)
+            elif kind == 0x7FFFFFFE:    # a comment
+                continue
+            else:
+                raise ValueError(f'this .dmg uses a compression the converter can\'t read '
+                                 f'(chunk type {kind:#x}): make a plain image of it with '
+                                 f'"hdiutil convert <file> -format UDTO -o <name>" on a Mac')
+            parts.append((at, chunk))
+    size = max(at + len(c) for at, c in parts)
+    out = bytearray(size)
+    for at, c in parts:
+        out[at:at + len(c)] = c
+    return bytes(out)
+
+
 def _check_format(raw):
     """Explain the inputs we can't read, rather than failing somewhere inside the HFS reader."""
+    if raw[-512:-508] == b'koly':      # a .dmg (a bzip2 one starts like a .bz2 archive)
+        return
     if raw[:4] in (b'SIT!', b'ST46', b'ST50', b'ST60', b'ST65') or raw[:7] == b'StuffIt':
         raise ValueError('this is a StuffIt archive, not a disk image: the converter needs the '
                          'game as an .iso, .toast or .img disk image')
     if raw[:2] == b'PK' or raw[:6] == b"7z\xbc\xaf'\x1c" or raw[:3] == b'BZh' or raw[:2] == b'\x1f\x8b':
         raise ValueError('this is a compressed archive: unpack it, then give the converter the '
                          '.iso, .toast or .img disk image inside')
-    if raw[-512:-508] == b'koly':
-        raise ValueError('this is a compressed .dmg: convert it to a plain image first '
-                         '(hdiutil convert <file> -format UDTO -o <name>)')
+    if raw[:5] in (b'FILE ', b'REM ', b'TRACK') or raw[:9] == b'CATALOG ':
+        raise ValueError('this is a .cue sheet: choose the .bin file it names instead')
     mdb = raw[0x400:0x402]
     if mdb == b'BD' and len(raw) < int.from_bytes(raw[0x412:0x414], 'big') * \
             int.from_bytes(raw[0x414:0x418], 'big') // 2:
@@ -51,7 +135,13 @@ def read_volume(image_path):
     with open(image_path, 'rb') as f:
         raw = f.read()
     _check_format(raw)
-    raw = _disk_copy_42(raw) or raw
+    raw = _macbinary(raw) or raw
+    _check_format(raw)
+    raw = _disk_copy_42(raw) or _raw_sectors(raw) or _dmg(raw) or raw
+    if raw[0x400:0x402] != b'BD' and raw[0x200:0x202] != b'PM' and raw[:2] != b'ER':
+        raise ValueError('this isn\'t a Mac (HFS) disk image the converter knows: use the '
+                         'game\'s CD or floppy as an .iso, .toast, .img, .bin or .dmg')
+    _check_format(raw)
     vol = machfs.Volume()
     vol.read(raw)
     files = []
