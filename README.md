@@ -252,3 +252,10 @@ Copy `tools-env.example.sh` to `tools-env.sh` and set its paths first.
   player plus converted data) with a script of test steps in `osmo.autotest` (`wait`, `click`,
   `go <stack> <card id>`, `shot`, `key`, `global`, `quit`...: see `player/src/PlayerGlobal.asc`),
   keeping its screenshots and log in `<folder>/saves`.
+
+## Licence
+
+Osmotanium is under the [MIT licence](LICENSE): anyone may use it, including the owners of the
+games it plays, for their own releases. The stand-in fonts the converter ships keep their own
+licences ([fonts_data/CREDITS.md](converter/osmoconv/fonts_data/CREDITS.md)). The games
+themselves aren't part of it: they belong to their owners, and you convert your own copy.

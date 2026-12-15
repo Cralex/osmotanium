@@ -1,4 +1,4 @@
-# Geneva 12 stand-in, drawn for Cosmic Osmo for ScummVM (original work, same licence as the port).
+# Geneva 12 stand-in, drawn for Osmotanium (original work, MIT licence as the rest of the project).
 # Format: "= <char> <top row> [advance]" then the glyph's rows ('#' ink). <char> is the character
 # itself, "sp" for space, or U+XXXX. Rows count from the top of the line; the baseline is below
 # row (ascent - 1). The advance defaults to the glyph's width + 1.
