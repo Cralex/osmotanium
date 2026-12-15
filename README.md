@@ -35,6 +35,9 @@ You need your own disk image of Cosmic Osmo, Python 3 and ScummVM 2.6.1 or later
    [Building the player](#building-the-player)): `player-cd` for the 1993 CD (version 1.2),
    `player-cd1991` for the earlier CD (HyperCard 1.x stacks, `.toast` images),
    `player-floppy` for the floppy, or the `release-` builds without the debug log.
+   The player and the converter must come from the same version of Osmotanium (or at least
+   share its data version); if they don't, the game says so when it starts.
+   `python -m osmoconv.export --version` shows the converter's.
 3. **Play.** In ScummVM, choose Add Game… and pick that folder. ScummVM lists it as an
    unknown AGS game, "Cosmic Osmo (CD)", "Cosmic Osmo (CD 1991)" or "Cosmic Osmo (Floppy)";
    that's expected. Each edition has its own save folder, so convert each one into its own

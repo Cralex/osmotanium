@@ -2,6 +2,7 @@
 
 // Entry points used by GlobalScript
 import bool Osmo_Load();            // read osmo.dat / osmoimg.dat; false if missing
+import String Osmo_LoadError();     // why Osmo_Load failed (empty: no osmo.dat)
 import void Osmo_Start();           // open the first stack
 import void Osmo_Click();           // left mouse button pressed
 import void Osmo_Idle();            // every game loop while nothing blocks

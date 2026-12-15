@@ -1,6 +1,7 @@
 """Convert a Cosmic Osmo disk image into the player's data files.
 
 python -m osmoconv.export <disk image> <output dir> [--fonts <file or disk image>]...
+       python -m osmoconv.export --version
                          [--hypercard <file or disk image>]...
 
 --fonts adds Apple's bitmap fonts (Chicago, Geneva, Monaco...) from the player's own copy: a
@@ -23,11 +24,12 @@ from dataclasses import dataclass, field
 
 from . import fonts as macfonts
 from . import pict as macpict
+from . import version as osmover
 from . import clib, compiler, director, dirrender, disk, notes, rsrc, sound, stack as hcstack, synth, vmspec
 
 MAGIC = 0x4F4D534F      # 'OSMO'
 NO_REF = -32768         # a movie frame without a sprite
-VERSION = 4
+DATA_VERSION = osmover.DATA_VERSION
 KIND = {k: i for i, k in enumerate(vmspec.OBJ_KINDS)}
 
 # object flags
@@ -107,7 +109,7 @@ class ImageStore:
                 for r in rows:
                     body.str(r)
         head = Writer()
-        head.ints([MAGIC, VERSION, len(self.images)])
+        head.ints([MAGIC, DATA_VERSION, len(self.images)])
         base = len(head.buf) + 4 * len(self.images)
         head.ints(base + o for o in offsets)
         return bytes(head.buf + body.buf)
@@ -896,7 +898,7 @@ class Exporter:
                 for sp in sprites:
                     body.ints(sp)
         head = Writer()
-        head.ints([MAGIC, VERSION, len(self.movies)])
+        head.ints([MAGIC, DATA_VERSION, len(self.movies)])
         for name, _ in self.movies:
             head.str(name)
         names_len = len(head.buf) + 4 * len(self.movies)
@@ -907,7 +909,10 @@ class Exporter:
     def write(self, out_dir):
         os.makedirs(out_dir, exist_ok=True)
         w = Writer()
-        w.ints([MAGIC, VERSION, self.app_stack])
+        # magic, data version and the converter's version start every osmo.dat (version.py)
+        w.ints([MAGIC, DATA_VERSION])
+        w.str(osmover.describe())
+        w.int(self.app_stack)
         c = self.code
         w.int(len(c.consts))
         for s in c.consts:
@@ -1020,9 +1025,13 @@ def main(argv):
             args.append(argv[i])
             i += 1
     argv = args
+    if argv == ['--version']:
+        print(f'Osmotanium {osmover.describe()} (data version {DATA_VERSION})')
+        return 0
     if len(argv) != 2:
         print(__doc__)
         return 2
+    print(f'Osmotanium {osmover.describe()}')
     ex = Exporter(argv[0], fonts, hypercard)
     ex.run()
     ex.write(argv[1])

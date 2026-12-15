@@ -115,7 +115,7 @@ def main():
         agf = agf.replace('<DebugMode>True</DebugMode>', '<DebugMode>False</DebugMode>', 1)
     if a.description:
         agf = agf.replace('<Description />', f'<Description xml:space="preserve">{xml(a.description)}</Description>', 1)
-        agf = agf.replace('<DeveloperName />', '<DeveloperName xml:space="preserve">Cosmic Osmo for ScummVM</DeveloperName>', 1)
+        agf = agf.replace('<DeveloperName />', '<DeveloperName xml:space="preserve">Osmotanium</DeveloperName>', 1)
         agf = agf.replace('<ReleaseDate>2018-01-01</ReleaseDate>', '<ReleaseDate>2026-12-03</ReleaseDate>', 1)
     agf = agf.replace('<UnloadedRooms />', """<UnloadedRooms>
           <UnloadedRoom>
@@ -163,8 +163,11 @@ def main():
         agf = agf[:i] + '\n      ' + font + agf[i:]
     modules = []
     if a.vmspec_header:
-        from osmoconv import vmspec
-        open(os.path.join(a.out, 'OsmoDefs.ash'), 'w', newline='\r\n').write(vmspec.ags_header() + ''.join(f'\n#define {d} 1' for d in a.define) + '\n')
+        from osmoconv import vmspec, version
+        defs = vmspec.ags_header() + ''.join(f'\n#define {d} 1' for d in a.define)
+        # the release (and commit, between releases) and the data version this player reads
+        defs += f'\n#define OSMO_VERSION "{version.describe()}"\n#define DATA_VERSION {version.DATA_VERSION}'
+        open(os.path.join(a.out, 'OsmoDefs.ash'), 'w', newline='\r\n').write(defs + '\n')
         open(os.path.join(a.out, 'OsmoDefs.asc'), 'w', newline='\r\n').write('// constants only\n')
         modules.append('OsmoDefs')
     for m in a.module:
