@@ -362,6 +362,7 @@ class Exporter:
         self.text_runs = []       # (card handle or -1, field handle, text, "pos:style;...") styled text
         self.card_order = []      # flattened per-stack card lists
         self.app_stack = -1       # the application's own stack: where the game starts
+        self.hc1 = False          # HyperCard 1.x stacks (the 1991 CD)
         self.movies = []          # (name, frames) frames: [(tempo, snd1, snd2, [(img, l, t, w, h, mode)])]
         self.csnd_slots = {}      # (bank resource id, slot index) -> clip slot (negative: held)
         self.voices = {}          # (stack handle or -1, lower-case name) -> decoded Sound
@@ -420,6 +421,7 @@ class Exporter:
 
     def add_stack(self, f):
         st = hcstack.parse(f.data)
+        self.hc1 = self.hc1 or st.hc1
         self.cur_stack = st
         # The application file is itself a stack, often with the same name as a stack in the
         # data folder ("Cosmic Osmo"); scripts mean the data-folder one, so rename the app's.
@@ -905,6 +907,15 @@ class Exporter:
         head.ints(names_len + o for o in offsets)
         return bytes(head.buf + body.buf)
 
+    def edition(self):
+        """Which player the data needs: 'cd1991' (HyperCard 1.x stacks), 'cd' or 'floppy'.
+        Call after run()."""
+        if self.hc1:
+            return 'cd1991'
+        # the CD's own stacks (its hard disk part, the intro, the help) aren't on the floppy
+        cd = any(f.name == 'CO.Hard Disk' and f.data[4:8] == b'STAK' for f in self.files)
+        return 'cd' if cd else 'floppy'
+
     # -- output ------------------------------------------------------------
     def write(self, out_dir):
         os.makedirs(out_dir, exist_ok=True)
@@ -1036,6 +1047,7 @@ def main(argv):
     ex.run()
     ex.write(argv[1])
     ex.report()
+    print(f'edition: {ex.edition()} (use the player-{ex.edition()} or release-{ex.edition()} player)')
     for name in ('osmo.dat', 'osmoimg.dat', 'osmomov.dat', 'audio.vox'):
         p = os.path.join(argv[1], name)
         print(f'{name}: {os.path.getsize(p) / 1e6:.1f} MB')

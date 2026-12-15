@@ -23,6 +23,6 @@ def describe():
     try:
         commit = subprocess.run(['git', '-C', here, 'rev-parse', '--short', 'HEAD'],
                                 capture_output=True, text=True, timeout=10).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
+    except Exception:     # no git, or no processes at all (a browser)
         commit = ''
     return f'{VERSION}+{commit}' if commit else VERSION

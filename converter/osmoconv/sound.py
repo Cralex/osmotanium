@@ -1,7 +1,5 @@
 """Decode classic Mac OS 'snd ' resources to PCM / WAV."""
-import io
 import struct
-import wave
 from dataclasses import dataclass
 
 
@@ -15,13 +13,16 @@ class Sound:
     base_note: int = 60  # MIDI note the sample sounds at when played at its own rate
 
     def wav_bytes(self):
-        buf = io.BytesIO()
-        with wave.open(buf, 'wb') as w:
-            w.setnchannels(self.channels)
-            w.setsampwidth(self.width)
-            w.setframerate(self.rate)
-            w.writeframes(self.pcm)
-        return buf.getvalue()
+        """A PCM WAV file, padded to an even length as RIFF requires. Written here rather than
+        with the wave module, which pads only from Python 3.15: the same on every Python."""
+        pcm = self.pcm
+        pad = b'\0' if len(pcm) % 2 else b''
+        block = self.channels * self.width
+        fmt = struct.pack('<HHIIHH', 1, self.channels, self.rate, self.rate * block, block,
+                          8 * self.width)
+        body = (b'WAVE' + b'fmt ' + struct.pack('<I', len(fmt)) + fmt
+                + b'data' + struct.pack('<I', len(pcm)) + pcm + pad)
+        return b'RIFF' + struct.pack('<I', len(body)) + body
 
 
 def _header_offset(snd):

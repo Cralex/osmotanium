@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Osmotanium converter</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1d1c1a; --muted: #6b675f; --line: #dcd8cf;
+    --accent: #1f5fbf; --accent-ink: #ffffff; --bad: #b3261e; --good: #23733a; --mono-bg: #f0ede6;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161514; --card: #201f1d; --ink: #ecead5; --muted: #a39f94; --line: #3a3834;
+      --accent: #7aa8ff; --accent-ink: #0c1830; --bad: #ff8a80; --good: #7fd18f; --mono-bg: #1a1918;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+  h1 { font-size: 1.9rem; margin: 0 0 .25rem; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: 0 0 2rem; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+            padding: 1.25rem 1.25rem 1.4rem; margin-bottom: 1rem; }
+  h2 { font-size: 1rem; margin: 0 0 .6rem; }
+  h2 .n { display: inline-block; width: 1.5rem; height: 1.5rem; border-radius: 50%; margin-right: .4rem;
+          background: var(--accent); color: var(--accent-ink); text-align: center; font-size: .85rem; line-height: 1.5rem; }
+  p { margin: .4rem 0; }
+  small, .muted { color: var(--muted); }
+  label.file { display: block; margin: .6rem 0; }
+  input[type=file] { display: block; margin-top: .3rem; max-width: 100%; }
+  details { margin-top: .8rem; }
+  summary { cursor: pointer; color: var(--accent); }
+  button { font: inherit; font-weight: 600; padding: .65rem 1.3rem; border-radius: 8px; border: 0;
+           background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  a.button { display: inline-block; text-decoration: none; font-weight: 600; padding: .65rem 1.3rem;
+             border-radius: 8px; background: var(--good); color: var(--card); }
+  #status { margin: .8rem 0 0; font-weight: 600; }
+  #status.bad { color: var(--bad); }
+  #log { background: var(--mono-bg); border-radius: 6px; padding: .6rem .8rem; margin-top: .8rem;
+         font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; max-height: 14rem; overflow: auto;
+         white-space: pre-wrap; word-break: break-word; }
+  ol { padding-left: 1.2rem; margin: .4rem 0; }
+  code { font: .9em ui-monospace, Menlo, Consolas, monospace; background: var(--mono-bg); padding: 0 .25em; border-radius: 3px; }
+  footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
+  footer a, section a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Osmotanium</h1>
+  <p class="sub">Play <i>Cosmic Osmo and the Worlds Beyond the Mackerel</i> in ScummVM, from your own copy.
+    The conversion runs in your browser: your disk image is never uploaded.</p>
+
+  <section>
+    <h2><span class="n">1</span>Choose your disk image</h2>
+    <p>The floppy (<code>.img</code>), the 1993 CD (<code>.iso</code>) or the 1991 CD
+      (<code>.toast</code>). Unpack archives such as <code>.sit</code> or <code>.zip</code> first.</p>
+    <label class="file">Disk image <input type="file" id="image"></label>
+    <details>
+      <summary>More options</summary>
+      <label class="file">Apple's fonts (optional): a System file, font suitcase or Mac disk image
+        that holds Chicago, Geneva and Monaco. Without them, look-alikes are used.
+        <input type="file" id="fonts" multiple></label>
+      <label class="file">HyperCard's sounds (1991 CD, optional): HyperCard or another edition's
+        disk image, for the original Boing and Harpsichord.
+        <input type="file" id="hypercard" multiple></label>
+      <label><input type="checkbox" id="debug"> Debug player (writes a log to the save folder, for bug reports)</label>
+    </details>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>Convert</h2>
+    <p class="muted">Takes a minute or a few, longer on a phone. Keep this page open.</p>
+    <button id="go" disabled>Convert</button>
+    <p id="status" role="status"></p>
+    <div id="log" hidden></div>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span>Play</h2>
+    <div id="result" hidden><p><a class="button" id="save">Save the game folder</a></p></div>
+    <ol>
+      <li>Unzip the download: it holds one folder, such as <i>Cosmic Osmo (CD)</i>.</li>
+      <li>In ScummVM 2.6.1 or later, choose <b>Add Game…</b> and pick that folder.</li>
+      <li>ScummVM calls it an unknown AGS game. That's expected: play it anyway.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <span id="ver"></span> · <a href="https://github.com/Cralex/osmotanium">Source, help and bug reports</a>.
+    Osmotanium is not affiliated with Cyan. Cosmic Osmo belongs to Cyan.
+  </footer>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  let worker = null, saveUrl = null;
+
+  fetch('site.json', { cache: 'no-cache' }).then((r) => r.json())
+    .then((s) => { $('ver').textContent = `Osmotanium ${s.version}`; })
+    .catch(() => {});
+
+  $('image').addEventListener('change', () => { $('go').disabled = !$('image').files.length; });
+
+  function setStatus(text, bad) { $('status').textContent = text; $('status').className = bad ? 'bad' : ''; }
+  function log(text) {
+    const l = $('log');
+    l.hidden = false;
+    l.textContent += text + '\n';
+    l.scrollTop = l.scrollHeight;
+  }
+  // Python errors arrive with their traceback: show the message, keep the rest in the log
+  function errorText(t) {
+    const lines = t.trim().split('\n');
+    const last = lines[lines.length - 1];
+    return last.replace(/^[A-Za-z_.]*(Error|Exception): /, '');
+  }
+
+  function start(msg) {
+    $('go').disabled = true;
+    $('result').hidden = true;
+    $('log').textContent = '';
+    if (saveUrl) { URL.revokeObjectURL(saveUrl); saveUrl = null; }
+    if (!worker) worker = new Worker('worker.js', { type: 'module' });
+    const t0 = performance.now();
+    const lines = [];
+    return new Promise((resolve) => {
+      worker.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === 'log') { log(m.text); lines.push(m.text); }
+        else if (m.type === 'status') setStatus(m.text);
+        else if (m.type === 'done') {
+          const secs = Math.round((performance.now() - t0) / 1000);
+          setStatus(`Done in ${secs} s.`);
+          saveUrl = URL.createObjectURL(new Blob([m.zip], { type: 'application/zip' }));
+          $('save').href = saveUrl;
+          $('save').download = m.name;
+          $('result').hidden = false;
+          $('go').disabled = !$('image').files.length;
+          resolve({ ok: true, secs, edition: m.edition, size: m.zip.byteLength, hashes: m.hashes, log: lines });
+        } else if (m.type === 'error') {
+          log(m.text);
+          setStatus(`The conversion failed: ${errorText(m.text)}`, true);
+          $('go').disabled = !$('image').files.length;
+          resolve({ ok: false, error: m.text, log: lines });
+        }
+      };
+      worker.postMessage(msg);
+    });
+  }
+
+  $('go').addEventListener('click', () => start({
+    type: 'convert', image: $('image').files[0],
+    fonts: [...$('fonts').files], hypercard: [...$('hypercard').files], debug: $('debug').checked,
+  }));
+
+  // Testing (tools/webtest.py): ?test=<image url> converts that image and posts a report
+  // (and the zip, with &save=1).
+  if (params.get('test') && /^\/[^/]/.test(params.get('test'))) {   // this site's own paths only
+    (async () => {
+      const src = params.get('test');
+      const blob = await (await fetch(src)).blob();
+      const image = new File([blob], src.split('/').pop());
+      const r = await start({ type: 'convert', image, fonts: [], hypercard: [],
+                              debug: params.get('debug') === '1', hashes: true });
+      if (r.ok && params.get('save') === '1') {
+        await fetch('/zip', { method: 'POST', body: await (await fetch($('save').href)).blob() });
+      }
+      await fetch('/report', { method: 'POST', body: JSON.stringify(r) });
+    })();
+  }
+</script>
+</body>
+</html>

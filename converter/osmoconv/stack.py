@@ -57,6 +57,7 @@ class Stack:
     bitmaps: dict = field(default_factory=dict)   # id -> raw BMAP block
     card_size: tuple = (512, 342)
     styles: dict = field(default_factory=dict)    # STBL: style id -> (font, style, size), -1 = the field's
+    hc1: bool = False                             # a HyperCard 1.x stack
 
     def bitmap(self, bmap_id):
         """Decode bitmap -> (image, mask) as woba.Bitmap pair, or None."""
@@ -123,6 +124,7 @@ def parse(data):
         raise ValueError('not a HyperCard stack')
     st = Stack(script='', card_order=[])
     hc1 = struct.unpack('>I', data[16:20])[0] < 9  # stack format 1-8: HyperCard 1.x
+    st.hc1 = hc1
     pages = []
     o = 0
     while o + 12 <= len(data):

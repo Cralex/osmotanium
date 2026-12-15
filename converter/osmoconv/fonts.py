@@ -204,26 +204,28 @@ def bitfontmaker_font(path, space, left=0, right=1):
 
 
 def pixel_ttf_font(path, size, ascent, descent):
-    """A pixel font made as a TrueType file (e.g. with FontStruct): rendered without smoothing at
-    the size where one of its squares is one pixel."""
+    """A pixel font made as a TrueType file (e.g. with FontStruct), at the size where one of its
+    squares is one pixel. It is drawn 8 times larger and each square read at its centre: drawn at
+    that size, squares end exactly on pixel edges, which FreeType versions round differently."""
     from PIL import Image, ImageDraw, ImageFont
-    f = ImageFont.truetype(path, size)
+    S = 8
+    f = ImageFont.truetype(path, size * S)
     h = ascent + descent
     glyphs = {}
     codes = list(range(32, 127)) + [ord(bytes([c]).decode('cp1252', 'ignore') or ' ') for c in range(128, 256)]
     for code in sorted(set(codes)):
         ch = chr(code)
-        if ch != ' ' and f.getmask(ch).getbbox() is None:
-            continue
-        im = Image.new('1', (3 * size, h), 0)
+        im = Image.new('1', (3 * size * S, h * S), 0)
         d = ImageDraw.Draw(im)
         d.fontmode = '1'
-        d.text((0, ascent), ch, font=f, fill=1, anchor='ls')
-        bb = im.getbbox()
-        width = bb[2] if bb else 0
+        d.text((0, ascent * S), ch, font=f, fill=1, anchor='ls')
         px = im.load()
-        rows = [[px[x, y] != 0 for x in range(width)] for y in range(h)]
-        glyphs[code] = Glyph(width, 0, round(f.getlength(ch)), rows)
+        rows = [[px[x * S + S // 2, y * S + S // 2] != 0 for x in range(3 * size)] for y in range(h)]
+        width = max((x + 1 for r in rows for x, on in enumerate(r) if on), default=0)
+        if ch != ' ' and not width:
+            continue
+        rows = [r[:width] for r in rows]
+        glyphs[code] = Glyph(width, 0, round(f.getlength(ch) / S), rows)
     return Font(ascent, descent, 0, 0, min(glyphs), max(glyphs), glyphs)
 
 
