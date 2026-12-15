@@ -1,14 +1,20 @@
 name: Build player
 
 # Builds the game players (1993 CD, 1991 CD and floppy, with and without the debug log) in
-# parallel. A push that changes the player builds the test players; on demand it builds all of
-# them, or one target ("release" for all the release players).
+# parallel.
+# - A push to main that changes the player builds the test players (debug log on) and publishes
+#   them as the "snapshot" pre-release, for use with the converter from the same commit.
+# - A version tag (v1.0.0) builds every player and makes a draft GitHub release of them; the tag
+#   must match converter/osmoconv/version.py. Publishing the draft is left to a person.
+# - On demand it builds every target, one target, or "release" for the release players.
 on:
   push:
     branches: [main]
+    tags: ['v*']
     paths:
       - 'player/**'
       - 'converter/osmoconv/vmspec.py'
+      - 'converter/osmoconv/version.py'
       - '.github/workflows/build-player.yml'
   workflow_dispatch:
     inputs:
@@ -23,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(github.event_name == 'push' && '["player-cd","player-floppy","player-cd1991"]' || inputs.target == 'release' && '["release-cd","release-floppy","release-cd1991"]' || inputs.target && format('["{0}"]', inputs.target) || '["player-cd","player-floppy","player-cd1991","release-cd","release-floppy","release-cd1991"]') }}
+        target: ${{ fromJSON(github.event_name == 'push' && github.ref_type == 'branch' && '["player-cd","player-floppy","player-cd1991"]' || inputs.target == 'release' && '["release-cd","release-floppy","release-cd1991"]' || inputs.target && format('["{0}"]', inputs.target) || '["player-cd","player-floppy","player-cd1991","release-cd","release-floppy","release-cd1991"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,3 +53,69 @@ jobs:
             build/*.png
             build/${{ matrix.target }}/
           if-no-files-found: ignore
+
+  snapshot:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: snapshot
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip if main has moved on
+        id: head
+        run: |
+          head=$(gh api "repos/${{ github.repository }}/commits/main" -q .sha)
+          if [ "$head" = "${{ github.sha }}" ]; then echo "latest=true" >> "$GITHUB_OUTPUT"
+          else echo "main is at $head now; its own run publishes the snapshot"; fi
+      - uses: actions/download-artifact@v4
+        if: steps.head.outputs.latest == 'true'
+        with:
+          pattern: player-*
+          path: artifacts
+      - name: Publish the snapshot pre-release
+        if: steps.head.outputs.latest == 'true'
+        run: |
+          tools/package-players.sh artifacts snapshot dist
+          short=$(git rev-parse --short HEAD)
+          dv=$(cd converter && python3 -c 'from osmoconv import version as v; print(v.DATA_VERSION)')
+          cat > notes.md <<EOF
+          The players built from main at $short, between releases. They write a debug log for bug
+          reports. Use them with the converter from the same commit (\`git checkout $short\`), or any
+          converter of data version $dv. For a tested version, use the latest release instead.
+          EOF
+          gh release delete snapshot --yes --cleanup-tag || true
+          gh release create snapshot dist/*.zip --prerelease --target "${{ github.sha }}" \
+            --title "Snapshot ($short)" --notes-file notes.md
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag against version.py
+        run: |
+          v=$(cd converter && python3 -c 'from osmoconv import version as v; print(v.VERSION)')
+          if [ "$TAG" != "v$v" ]; then
+            echo "::error::tag $TAG doesn't match version.py ($v): set VERSION to the release first"
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: player-*
+          path: artifacts
+      - name: Make a draft release
+        run: |
+          tools/package-players.sh artifacts "${TAG#v}" dist
+          gh release create "$TAG" dist/*.zip --draft --verify-tag --title "Osmotanium ${TAG#v}" --generate-notes

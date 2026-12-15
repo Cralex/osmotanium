@@ -237,7 +237,9 @@ off: for playing, and for slower ScummVM platforms); `test` (runtime checks of t
 the player relies on). The player is the same for every edition; each build carries its
 edition's title, ids and save folder.
 
-**GitHub Actions** builds the three test players whenever a push changes the player, and on
+**GitHub Actions** builds the three test players whenever a push changes the player (and
+publishes them as the `snapshot` pre-release), every player for a version tag (as a draft
+release: [docs/releasing.md](docs/releasing.md)), and on
 demand (the *Build player* workflow: every target in parallel, one target, or `release` for the
 release players). `tools/cibuild.sh [target]` runs it, waits and downloads the players to `build/vm/<target>/Data`; if a build
 fails, its `diagnostics-<target>` artifact holds the screenshot and the generated project.
