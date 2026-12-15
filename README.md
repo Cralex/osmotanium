@@ -1,47 +1,72 @@
 # Osmotanium
 
-Cyan's HyperCard games, made playable in ScummVM. Osmotanium converts a game from your own
-copy and plays it in an engine ScummVM already supports (AGS). It starts with
-*Cosmic Osmo and the Worlds Beyond the Mackerel* (Cyan, 1989), in both of the editions this
-supports: the HyperCard 2 floppy release and the CD, which adds MacroMind Director movies.
+Play Cyan's HyperCard games in [ScummVM](https://www.scummvm.org), from your own copy.
+Osmotanium converts the game on your disk image into data for a small card player that runs in
+an engine ScummVM already supports (AGS). It starts with *Cosmic Osmo and the Worlds Beyond the
+Mackerel* (Cyan, 1989): the floppy and both CD releases, with their sounds, music and
+MacroMind Director animations.
 
-No game data is included. The port has two parts:
+No game data is included, and none is ever uploaded: you convert your own copy.
 
-- **player/**: an original card-player game for AGS 3.5.1 (which ScummVM runs). It contains
-  nothing of Cyan's; it plays whatever data it's given, as HyperCard would.
-- **converter/**: a tool you run on your own copy of the game, a floppy (`.img`) or CD
-  (`.iso` or `.toast`) image, to produce the data files the player loads. It takes disk images
-  only: unpack archives (`.sit`, `.zip`, `.7z`) first, and use an uncompressed image rather than
-  a compressed Disk Copy 6 one.
+> **How this was made.** The code, the automated testing and this documentation were done by
+> an AI (Claude, Anthropic's model, working in Claude Code). The playtesting was done by a
+> person, [Cralex](https://github.com/Cralex), who played all three editions, reported what
+> was wrong and checked the fixes. Osmotanium isn't affiliated with Cyan.
 
 ## Playing
 
-You need your own disk image of Cosmic Osmo, Python 3 and ScummVM 2.6.1 or later.
+You need ScummVM 2.6.1 or later and a disk image of one of these:
 
-1. **Convert your disk.** From this folder:
+| Edition | Image | Player |
+|---|---|---|
+| Floppy (version 1.6, 1992) | `.img` (raw or Disk Copy 4.2) | `floppy` |
+| CD (version 1.2, 1993) | `.iso` | `cd` |
+| CD (1991, HyperCard 1.x stacks) | `.toast` | `cd1991` |
 
-   ```sh
-   python3 -m venv .venv && .venv/bin/pip install -r converter/requirements.txt
-   cd converter
-   ../.venv/bin/python -m osmoconv.export "/path/to/Cosmic Osmo CD.iso" ../out/cd
-   ```
+Unpack archives (`.sit`, `.zip`, `.7z`) first, and use an uncompressed image rather than a
+compressed Disk Copy 6 one. The 1989 original floppy and the 1990 CD haven't been tried.
 
-   This writes `osmo.dat`, `osmoimg.dat`, `osmomov.dat` and `audio.vox` to `out/cd`. Add
-   `--fonts` to use Apple's own fonts (see [Fonts](#fonts)). For the 1991 CD, add
-   `--hypercard` with HyperCard or another edition's disk image, if you have one, for
-   HyperCard's own Boing and Harpsichord sounds.
-2. **Add the player.** Copy `Osmo.ags` and `acsetup.cfg` for your edition into the same folder.
-   There's no published build yet, so for now build them yourself (see
-   [Building the player](#building-the-player)): `player-cd` for the 1993 CD (version 1.2),
-   `player-cd1991` for the earlier CD (HyperCard 1.x stacks, `.toast` images),
-   `player-floppy` for the floppy, or the `release-` builds without the debug log.
-   The player and the converter must come from the same version of Osmotanium (or at least
-   share its data version); if they don't, the game says so when it starts.
-   `python -m osmoconv.export --version` shows the converter's.
-3. **Play.** In ScummVM, choose Add Game… and pick that folder. ScummVM lists it as an
-   unknown AGS game, "Cosmic Osmo (CD)", "Cosmic Osmo (CD 1991)" or "Cosmic Osmo (Floppy)";
-   that's expected. Each edition has its own save folder, so convert each one into its own
-   folder and they won't share progress.
+### In your browser
+
+The [web converter](https://cralex.github.io/osmotanium/) does everything: choose your disk
+image, convert (a few minutes), save the zip and unzip it. It runs entirely in your browser;
+the image never leaves your computer. Then [add the folder to ScummVM](#add-it-to-scummvm).
+
+### On the command line
+
+You need Python 3 (tested with 3.14 and 3.15). From the [latest release](https://github.com/Cralex/osmotanium/releases/latest),
+download the source code and the player zip for your edition (the `-debug` players write a log
+for bug reports). In the unpacked source folder:
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install -r converter/requirements.txt
+cd converter
+../.venv/bin/python -m osmoconv.export "/path/to/Cosmic Osmo CD.iso" "../Cosmic Osmo (CD)"
+```
+
+(On Windows, the Python is `.venv\Scripts\python`.) This writes `osmo.dat`, `osmoimg.dat`,
+`osmomov.dat` and `audio.vox` to the folder, and says which edition it found. Unzip the player
+for that edition into the same folder: `Osmo.ags` and `acsetup.cfg` go next to `osmo.dat`.
+
+Options: `--fonts` uses Apple's own fonts (see [Fonts](#fonts)). For the 1991 CD,
+`--hypercard` with HyperCard or another edition's disk image, if you have one, gives
+HyperCard's own Boing and Harpsichord sounds.
+
+### The latest changes
+
+Between releases, `main` has the newest fixes, not yet playtested as a whole. Clone
+the repository and convert as above, then take your edition's player from the
+[snapshot](https://github.com/Cralex/osmotanium/releases/tag/snapshot) pre-release, which is
+rebuilt from `main`. The converter and the player must share a data version (the converter's
+`--version` shows its own); if they don't, the game says so when it starts. To go back to a
+release, convert again with that release.
+
+### Add it to ScummVM
+
+In ScummVM, choose **Add Game…** and pick the game folder. ScummVM lists it as an unknown AGS
+game ("Cosmic Osmo (CD)", "Cosmic Osmo (CD 1991)" or "Cosmic Osmo (Floppy)"); that's expected,
+so play it anyway. Each edition has its own save folder, so keep each one in its own folder and
+they won't share progress.
 
 ## Keys
 
@@ -86,11 +111,15 @@ paintings. Variables aren't, as in HyperCard. The files are `osmo-cd.state` or
 `osmo-floppy.state`, plus one file per painting, written only when something changed; Ctrl-N
 deletes them.
 
+Your progress carries over to new versions of Osmotanium: a new player, or a new conversion of
+the same disk, picks up the kept state.
+
 ScummVM and AGS also write files of their own to the save folder: AGS's restart point
 (`ags.999`, at each launch) and, if ScummVM's autosave is on, autosaves (`ags.000`, about
 12 MB). Loading an autosave is safe: it returns you to that moment, and the kept state follows
-it. It only works with the same player build and the same converted data; otherwise the game
-says so and quits. To avoid the autosave files, set ScummVM's Autosave to Never (Options → Misc).
+it. It only works with the same player build and the same converted data, so not after an
+update; otherwise the game says so and quits. To avoid the autosave files, set ScummVM's
+Autosave to Never (Options → Misc).
 
 ## Original behaviour that looks like a bug
 
@@ -157,7 +186,8 @@ in the Mac system fonts uses stand-ins shipped with the converter:
 
 Details and licences: [converter/osmoconv/fonts_data/CREDITS.md](converter/osmoconv/fonts_data/CREDITS.md).
 
-**Using Apple's fonts from your own Mac software:** pass `--fonts` to the converter with a
+**Using Apple's fonts from your own Mac software:** pass `--fonts` to the converter (or use
+the web converter's *More options*) with a
 System file, a font suitcase, a folder of them, or a classic Mac disk image that contains them.
 Apple's fonts then take priority over the stand-ins:
 
@@ -170,6 +200,27 @@ fonts in it), font suitcases in a System 7.1+ Fonts folder, or a bootable system
 images, raw or in Disk Copy 4.2 format, work; so do MacBinary files and, on macOS, files with
 resource forks. Fonts inside compressed installer archives (such as the System 7.5 install
 disks) aren't readable.
+
+## Reporting bugs
+
+Check [the list above](#original-behaviour-that-looks-like-a-bug) first: some oddities are the
+original game's. Otherwise, [open an issue](https://github.com/Cralex/osmotanium/issues) with:
+
+- your edition and Osmotanium's version (the page footer, the release name, or the
+  converter's `--version`);
+- what you did and what happened. With a `-debug` player, press **B** (or **F12**) where it
+  happens: it saves a screenshot and notes the place in the log. Attach the screenshot and
+  `ags-osmo.log` from the game's save folder (ScummVM's Options → Paths shows where).
+
+## Licence
+
+Osmotanium is under the [MIT licence](LICENSE): anyone may use it, including the owners of the
+games it plays, for their own releases. The stand-in fonts the converter ships keep their own
+licences ([fonts_data/CREDITS.md](converter/osmoconv/fonts_data/CREDITS.md)). The games
+themselves aren't part of it: they belong to their owners, and you convert your own copy.
+Cosmic Osmo is Cyan's; Osmotanium isn't affiliated with Cyan.
+
+# For developers
 
 ## The converter
 
@@ -254,10 +305,6 @@ Copy `tools-env.example.sh` to `tools-env.sh` and set its paths first.
   player plus converted data) with a script of test steps in `osmo.autotest` (`wait`, `click`,
   `go <stack> <card id>`, `shot`, `key`, `global`, `quit`...: see `player/src/PlayerGlobal.asc`),
   keeping its screenshots and log in `<folder>/saves`.
-
-## Licence
-
-Osmotanium is under the [MIT licence](LICENSE): anyone may use it, including the owners of the
-games it plays, for their own releases. The stand-in fonts the converter ships keep their own
-licences ([fonts_data/CREDITS.md](converter/osmoconv/fonts_data/CREDITS.md)). The games
-themselves aren't part of it: they belong to their owners, and you convert your own copy.
+- `tools/build-web.sh` and `tools/webtest.py` assemble the web converter and test it in
+  headless Chrome against a native conversion: see [docs/releasing.md](docs/releasing.md),
+  which also covers versions and making a release.
