@@ -30,7 +30,26 @@ either way; ScummVM's own saves only load with the same player and data.
    and these players on GitHub Pages, all from the tag.
 5. Set `VERSION` to the next version with `-dev` (`1.0.1-dev`), commit and push.
 
-## The web converter
+## Release candidates
+
+Before a release, tag candidates: set `VERSION` to `1.0.0-rc.1`, tag `v1.0.0-rc.1`, and set
+`VERSION` back to `1.0.0-dev` afterwards. A candidate's draft is a pre-release, so publishing it
+doesn't touch the web converter. Fix what testing finds on main and tag `rc.2`, and so on; when a
+candidate passes, release the same commit's code as `1.0.0`.
+
+To get the candidate as a player would, build its web converter (below) and open it in a
+browser: `python3 tools/webtest.py <site> --serve`. Then test, for each edition you have:
+
+- **Converting:** on the page (with and without the debug player) and on the command line; the
+  converter names the edition, and the zip unpacks to a folder ScummVM adds.
+- **Starting:** the intro plays; earlier progress in the same save folder carries over.
+- **The usual tour:** movies with sound, the phones, the typewriters, the arcade machines, music
+  and paintings; on the CD, H (help), A (about) and Ctrl-Q's end credits.
+- **Keeping progress:** change things, quit, start again: they're kept. Ctrl-N starts over.
+- **Mixing versions:** a candidate player with older data says which versions met.
+- **Release players:** no `ags-osmo.log` appears; the `-debug` ones write it, and B or F12
+  bookmarks the place.
+
 
 [`web/`](../web) is the page: it runs the converter in the browser with
 [Pyodide](https://pyodide.org) (loaded from jsDelivr), in a worker, and zips the converted data

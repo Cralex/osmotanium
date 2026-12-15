@@ -1,4 +1,5 @@
 """Test the web converter in headless Chrome: python tools/webtest.py <site> <disk image> [options]
+   or try it in your own browser:         python tools/webtest.py <site> --serve
 
 Serves <site> (tools/build-web.sh) on localhost, opens it in headless Chrome with ?test=, which
 converts <disk image> through the page, and prints the page's report: time, edition, zip size
@@ -6,6 +7,7 @@ and the files' SHA-256. --compare <dir> checks them against a native conversion 
 (osmo.dat after its header, which names the converter's version).
 """
 import argparse
+import functools
 import hashlib
 import http.server
 import json
@@ -25,7 +27,8 @@ CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('site')
-    ap.add_argument('image')
+    ap.add_argument('image', nargs='?')
+    ap.add_argument('--serve', action='store_true', help='only serve the site, to open in a browser')
     ap.add_argument('--debug', action='store_true', help='ask for the debug player')
     ap.add_argument('--compare', help='a native conversion of the same image')
     ap.add_argument('--save', help='keep the zip the page made')
@@ -35,6 +38,17 @@ def main():
     ap.add_argument('--chrome-log', help="write Chrome's console and errors to this file")
     a = ap.parse_args()
     site = os.path.abspath(a.site)
+    if a.serve:
+        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=site)
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', a.port), handler)
+        print(f'Open http://127.0.0.1:{a.port}/ in your browser; Ctrl-C stops.')
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        return 0
+    if not a.image:
+        ap.error('give a disk image, or --serve')
     image = os.path.abspath(a.image)
     report = {}
     done = threading.Event()

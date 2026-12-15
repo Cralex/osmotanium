@@ -4,8 +4,9 @@ name: Build player
 # parallel.
 # - A push to main that changes the player builds the test players (debug log on) and publishes
 #   them as the "snapshot" pre-release, for use with the converter from the same commit.
-# - A version tag (v1.0.0) builds every player and makes a draft GitHub release of them; the tag
-#   must match converter/osmoconv/version.py. Publishing the draft is left to a person.
+# - A version tag (v1.0.0, or v1.0.0-rc.1 for a release candidate, made a pre-release) builds
+#   every player and makes a draft GitHub release of them; the tag must match
+#   converter/osmoconv/version.py. Publishing the draft is left to a person.
 # - On demand it builds every target, one target, or "release" for the release players.
 on:
   push:
@@ -118,4 +119,7 @@ jobs:
       - name: Make a draft release
         run: |
           tools/package-players.sh artifacts "${TAG#v}" dist
-          gh release create "$TAG" dist/*.zip --draft --verify-tag --title "Osmotanium ${TAG#v}" --generate-notes
+          # a release candidate (v1.0.0-rc.1) is a pre-release: the web converter skips those
+          pre=""
+          case "$TAG" in *-*) pre="--prerelease" ;; esac
+          gh release create "$TAG" dist/*.zip --draft $pre --verify-tag --title "Osmotanium ${TAG#v}" --generate-notes
