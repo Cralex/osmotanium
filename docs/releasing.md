@@ -57,6 +57,10 @@ with the release's player for the edition it found. `tools/build-web.sh <player 
 assembles the site; the *Web converter* workflow runs it on every published release (never for
 main or pre-releases), and on demand for a given tag.
 
+It deploys from the release's tag, so the repository needs, once: Settings → Pages → Source:
+GitHub Actions, and in Settings → Environments → `github-pages`, a deployment tag rule `v*`
+(by default only the default branch may deploy, and the deploy is refused).
+
 To try a site before publishing (macOS, with Google Chrome):
 
 ```sh

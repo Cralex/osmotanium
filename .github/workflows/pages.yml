@@ -3,7 +3,8 @@ name: Web converter
 # Publishes the web converter on GitHub Pages when a release is published: the page, the
 # converter and the release's own players, all from the release's tag, so the page only ever
 # changes with a stable release (main is never published here). On demand it republishes the
-# given release tag. Needs Pages set to deploy from GitHub Actions (Settings → Pages).
+# given release tag. Needs Pages set to deploy from GitHub Actions (Settings → Pages), and a
+# deployment tag rule `v*` on the github-pages environment (Settings → Environments).
 on:
   release:
     types: [published]
