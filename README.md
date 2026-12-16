@@ -166,6 +166,9 @@ comes from the game's scripts or artwork, not from the port:
   moves the left fish and then the right one.
 - **The birds fly away before their song ends** (weathervane, CD). The song plays in the
   background while the shorter movie runs.
+- **The throne room's violin and trumpet songs stop early** (1993 CD, CO.21). The disc has 7
+  parts of each, but both music buttons' scripts stop after part 5. On the 1991 CD, the
+  right-hand button plays all 7.
 - **The elevator car in the hole changes as it stops** (CO.25). That's its door sliding open,
   seen through the hole.
 - **A board dragged onto Osmo goes over his hips but under his belly** (CO.25). The boards
