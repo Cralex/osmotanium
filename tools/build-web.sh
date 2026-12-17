@@ -30,11 +30,12 @@ done
 [ "$n" -gt 0 ] || { echo "no player zips in $players" >&2; exit 1; }
 (cd "$here/converter" && "$python" - "$out" "$PYODIDE" <<'EOF'
 import json, os, re, sys
-from osmoconv import version
+from osmoconv import games, version
 out, pyodide = sys.argv[1], sys.argv[2]
 players = {}
 for name in sorted(os.listdir(os.path.join(out, 'players'))):
-    m = re.fullmatch(r'osmotanium-.+?-(cd1991|cd|floppy)(-debug)?\.zip', name)
+    ids = '|'.join(sorted((re.escape(e.id) for e in games.EDITIONS), key=len, reverse=True))
+    m = re.fullmatch(rf'osmotanium-.+?-({ids})(-debug)?\.zip', name)
     if m:
         players[m.group(1) + (m.group(2) or '')] = f'players/{name}'
 site = {

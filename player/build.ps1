@@ -53,10 +53,15 @@ switch ($Target) {
         python (Join-Path $Root "player\tools\make_project.py") (Join-Path $AgsDir "Templates") $Project `
             OsmoTest (Join-Path $Root "player\test\runtime_test.asc") --clip aTestSnd --nibble-font
     }
-    { $_ -in "player", "release", "player-cd", "release-cd", "player-floppy", "release-floppy", "player-cd1991", "release-cd1991" } {
+    { $_ -in "player", "release", "player-cd", "release-cd", "player-floppy", "release-floppy", "player-cd1991", "release-cd1991", "player-spelunx1", "release-spelunx1" } {
         # One player for every edition, built with each edition's own identity (what ScummVM
         # shows, the GUID and unique ID, the save folder); "release" leaves out the debug log.
-        if ($Target -like "*floppy") {
+        # Each game's editions: converter/osmoconv/games.py names them (Edition.id, .folder)
+        $Game = "osmo"; $GameTitle = "Cosmic Osmo"
+        if ($Target -like "*spelunx1") {
+            $Game = "spelunx"; $GameTitle = "Spelunx"
+            $Title = "Spelunx 1.0"; $Guid = "a55de43c-99ff-435f-96b2-b599b181aa52"; $UniqueId = 150713
+        } elseif ($Target -like "*floppy") {
             $Title = "Cosmic Osmo (Floppy)"; $Guid = "708dda4d-fdbb-4d2f-9c47-b4f1a5e10beb"; $UniqueId = 262110
             $Edition = "floppy disk"
         } elseif ($Target -like "*cd1991") {
@@ -66,10 +71,14 @@ switch ($Target) {
             $Title = "Cosmic Osmo (CD)"; $Guid = "22461caa-d8de-43f6-a76b-1b43acd8d9b2"; $UniqueId = 563728
             $Edition = "CD-ROM"
         }
-        $Desc = "Cyan's Cosmic Osmo and the Worlds Beyond the Mackerel ($Edition edition), played from data converted from your own copy"
-        $Extra = @()
+        if ($Game -eq "spelunx") {
+            $Desc = "Cyan's Spelunx and the Caves of Mr. Seudo ($Title), played from data converted from your own copy"
+        } else {
+            $Desc = "Cyan's Cosmic Osmo and the Worlds Beyond the Mackerel ($Edition edition), played from data converted from your own copy"
+        }
+        $Extra = @("--define", "OSMO_GAME=$Game", "--define", "OSMO_TITLE=$GameTitle")
         # release: no debug log, and AGS's debug mode off (it writes warnings.log)
-        if ($Target -like "release*") { $Extra = @("--define", "OSMO_NOLOG", "--no-debug") }
+        if ($Target -like "release*") { $Extra += @("--define", "OSMO_NOLOG", "--no-debug") }
         python (Join-Path $Root "player\tools\make_project.py") (Join-Path $AgsDir "Templates") $Project `
             Osmo (Join-Path $Root "player\src\PlayerGlobal.asc") --nibble-font --vmspec-header `
             --src (Join-Path $Root "player\src") --module Osmo --clip-slots 4000 `

@@ -24,7 +24,9 @@ for d in "$in"/player-*/*/Data; do
     player-*) edition="${target#player-}"; name="$edition-debug" ;;
     *) continue ;;
   esac
+  game="Cosmic Osmo"
   case "$edition" in
+    spelunx1) game="Spelunx"; what="Spelunx 1.0 (1991)" ;;
     cd) what="the 1993 CD (version 1.2, .iso images)" ;;
     cd1991) what="the 1991 CD (HyperCard 1.x stacks, .toast images)" ;;
     floppy) what="the floppy (.img images)" ;;
@@ -38,7 +40,7 @@ This build writes a debug log (ags-osmo.log) to its save folder: attach it to bu
   mkdir -p "$z"
   cp "$d/Osmo.ags" "$d/acsetup.cfg" "$here/LICENSE" "$z/"
   cat > "$z/README.txt" <<EOF
-Osmotanium $version: the Cosmic Osmo player for $what.
+Osmotanium $version: the $game player for $what.
 
 Convert your own disk image with the converter of the same version, put Osmo.ags and
 acsetup.cfg in the folder it wrote (next to osmo.dat), and add that folder to ScummVM.$log

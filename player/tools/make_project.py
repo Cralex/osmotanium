@@ -73,7 +73,7 @@ def main():
     ap.add_argument('--module', action='append', default=[], help='script module NAME: NAME.ash/.asc from --src')
     ap.add_argument('--src', default='.', help='folder holding module sources')
     ap.add_argument('--vmspec-header', action='store_true', help='add module OsmoDefs generated from vmspec.py')
-    ap.add_argument('--define', action='append', default=[], help='#define NAME in OsmoDefs.ash (needs --vmspec-header)')
+    ap.add_argument('--define', action='append', default=[], help='#define NAME (or NAME=text, a string) in OsmoDefs.ash (needs --vmspec-header)')
     ap.add_argument('--title', help='game name shown by ScummVM and the setup (AGS keeps 50 characters)')
     ap.add_argument('--guid', help='the game\'s GUID (each game needs its own)')
     ap.add_argument('--unique-id', type=int, help='the game\'s unique ID')
@@ -164,7 +164,9 @@ def main():
     modules = []
     if a.vmspec_header:
         from osmoconv import vmspec, version
-        defs = vmspec.ags_header() + ''.join(f'\n#define {d} 1' for d in a.define)
+        defs = vmspec.ags_header() + ''.join(
+            f'\n#define {d.partition("=")[0]} "{d.partition("=")[2]}"' if '=' in d else f'\n#define {d} 1'
+            for d in a.define)
         # the release (and commit, between releases) and the data version this player reads
         defs += f'\n#define OSMO_VERSION "{version.describe()}"\n#define DATA_VERSION {version.DATA_VERSION}'
         open(os.path.join(a.out, 'OsmoDefs.ash'), 'w', newline='\r\n').write(defs + '\n')

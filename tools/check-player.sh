@@ -11,5 +11,5 @@ proj="$(mktemp -d)"
 trap 'rm -rf "$proj"' EXIT
 "$here/.venv/bin/python" "$here/player/tools/make_project.py" "$AGS_TEMPLATES" "$proj/p" Osmo \
   "$here/player/src/PlayerGlobal.asc" --nibble-font --vmspec-header --src "$here/player/src" \
-  --module Osmo --clip-slots 4 > /dev/null
+  --module Osmo --clip-slots 4 --define OSMO_GAME=osmo --define "OSMO_TITLE=Cosmic Osmo" > /dev/null
 "$here/.venv/bin/python" "$here/tools/agscheck/check.py" "$proj/p"

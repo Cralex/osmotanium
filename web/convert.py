@@ -10,17 +10,16 @@ import struct
 import time
 import zipfile
 
-from osmoconv import export, version
+from osmoconv import export, games, version
 
 OUT = '/tmp/osmo-out'
-FOLDERS = {'cd': 'Cosmic Osmo (CD)', 'cd1991': 'Cosmic Osmo (CD 1991)', 'floppy': 'Cosmic Osmo (Floppy)'}
 DATA = ('osmo.dat', 'osmoimg.dat', 'osmomov.dat', 'audio.vox')
 
 _ex = None
 
 
 def convert(image, fonts=(), hypercard=()):
-    """Convert the image; returns the edition ('cd', 'cd1991' or 'floppy')."""
+    """Convert the image; returns the edition's id ('cd', 'spelunx1'...: games.py)."""
     global _ex
     t = time.time()
     print(f'Osmotanium {version.describe()}')
@@ -37,22 +36,27 @@ def convert(image, fonts=(), hypercard=()):
     return ex.edition()
 
 
+def folder(edition):
+    """The game folder's name for an edition: 'Cosmic Osmo (CD)', 'Spelunx 1.0'..."""
+    return games.edition_by_id(edition).folder
+
+
 def package(edition, player_zip, out_zip, hashes=False):
     """Zip the converted data with the player from player_zip (a release zip) into out_zip,
     inside one folder named for the edition. Returns {name: sha256} when hashes is set."""
-    folder = FOLDERS[edition]
+    folder_name = folder(edition)
     t = time.time()
     sums = {}
     with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         with zipfile.ZipFile(player_zip) as p:
             for name in p.namelist():
                 data = p.read(name)
-                z.writestr(f'{folder}/{name}', data)
+                z.writestr(f'{folder_name}/{name}', data)
                 if hashes:
                     sums[name] = hashlib.sha256(data).hexdigest()
         for name in DATA:
             path = os.path.join(OUT, name)
-            z.write(path, f'{folder}/{name}')
+            z.write(path, f'{folder_name}/{name}')
             if hashes:
                 with open(path, 'rb') as f:
                     data = f.read()

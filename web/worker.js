@@ -46,7 +46,7 @@ async function convert(msg) {
     (msg.hypercard || []).map(mount));
   const key = msg.debug ? `${edition}-debug` : edition;
   const player = site.players[key];
-  if (!player) throw new Error(`This site has no player for the ${key} edition.`);
+  if (!player) throw new Error(`This site has no player for ${conv.folder(edition)} (${key}) yet.`);
   status('Packing the game folder...');
   const buf = new Uint8Array(await (await fetch(url(player))).arrayBuffer());
   pyodide.FS.writeFile('/tmp/player.zip', buf);
@@ -57,7 +57,7 @@ async function convert(msg) {
   pyodide.FS.unlink('/tmp/game.zip');
   pyodide.FS.unlink('/tmp/player.zip');
   conv.destroy();
-  const name = `Cosmic Osmo ${edition}${msg.debug ? ' debug' : ''} (Osmotanium ${site.version}).zip`;
+  const name = `${conv.folder(edition)}${msg.debug ? ' debug' : ''} (Osmotanium ${site.version}).zip`;
   post({ type: 'done', zip, name, edition, hashes }, [zip.buffer]);
 }
 

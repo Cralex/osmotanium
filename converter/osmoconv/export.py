@@ -1,4 +1,4 @@
-"""Convert a Cosmic Osmo disk image into the player's data files.
+"""Convert a game's disk image (Cosmic Osmo, Spelunx: games.py) into the player's data files.
 
 python -m osmoconv.export <disk image> <output dir> [--fonts <file or disk image>]...
        python -m osmoconv.export --version
@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 
 from . import fonts as macfonts
 from . import pict as macpict
+from . import games
 from . import version as osmover
 from . import clib, compiler, director, dirrender, disk, notes, rsrc, sound, stack as hcstack, synth, vmspec
 
@@ -349,6 +350,8 @@ class Exporter:
         # 22 kHz; its launcher picks 22 kHz on any Mac with over 1 MB free, so use that one.
         if any(f.path[0].endswith('(22kHz)') for f in self.files):
             self.files = [f for f in self.files if not f.path[0].endswith('(11kHz)')]
+        self.ed = games.identify(self.files)     # which game and edition (games.py)
+        self.files = games.keep(self.ed, self.files)
         self.font_paths = list(font_paths)
         self.hypercard_paths = list(hypercard_paths)
         self.objs = []
@@ -389,6 +392,9 @@ class Exporter:
         stacks = [f for f in self.files if f.data[4:8] == b'STAK']
         for f in stacks:
             self.add_stack(f)
+        if self.app_stack < 0 and self.ed.start:     # no application: the game's own first stack
+            self.app_stack = next(h for h, o in enumerate(self.objs)
+                                  if o.kind == 'stack' and o.name == self.ed.start)
         self.add_resources()
         self.add_hypercard_sounds()
         if not any(name.lower() == 'hand' for _sh, _cid, name, *_ in self.cursors):
@@ -908,13 +914,8 @@ class Exporter:
         return bytes(head.buf + body.buf)
 
     def edition(self):
-        """Which player the data needs: 'cd1991' (HyperCard 1.x stacks), 'cd' or 'floppy'.
-        Call after run()."""
-        if self.hc1:
-            return 'cd1991'
-        # the CD's own stacks (its hard disk part, the intro, the help) aren't on the floppy
-        cd = any(f.name == 'CO.Hard Disk' and f.data[4:8] == b'STAK' for f in self.files)
-        return 'cd' if cd else 'floppy'
+        """Which player the data needs ('cd', 'floppy', 'cd1991', 'spelunx1', ...: games.py)."""
+        return self.ed.id
 
     # -- output ------------------------------------------------------------
     def write(self, out_dir):
@@ -923,6 +924,11 @@ class Exporter:
         # magic, data version and the converter's version start every osmo.dat (version.py)
         w.ints([MAGIC, DATA_VERSION])
         w.str(osmover.describe())
+        # the game and edition: the player checks the game is its own, and keeps the edition's
+        # state apart (data version 6 on)
+        w.str(self.ed.game)
+        w.str(self.ed.title)
+        w.str(self.ed.id)
         w.int(self.app_stack)
         c = self.code
         w.int(len(c.consts))
@@ -1047,7 +1053,12 @@ def main(argv):
     ex.run()
     ex.write(argv[1])
     ex.report()
-    print(f'edition: {ex.edition()} (use the player-{ex.edition()} or release-{ex.edition()} player)')
+    ed = ex.ed
+    print(f'game: {ed.folder}')
+    if ed in games.SUPPORTED:
+        print(f'edition: {ed.id} (use the player-{ed.id} or release-{ed.id} player)')
+    else:
+        print(f'edition: {ed.id} (no player for it yet: this edition is still being worked on)')
     for name in ('osmo.dat', 'osmoimg.dat', 'osmomov.dat', 'audio.vox'):
         p = os.path.join(argv[1], name)
         print(f'{name}: {os.path.getsize(p) / 1e6:.1f} MB')
