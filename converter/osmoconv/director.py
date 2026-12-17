@@ -86,28 +86,43 @@ class Movie:
     resources: dict = None
 
 
-def parse(fork):
+def parse(fork, base=None):
+    """The movie in a resource fork: a movie file's, or with base, the one numbered base among
+    several stored in a stack (VWSC, VWCR, VWCF... base, cast bitmaps and sounds base + n)."""
     res = rsrc.parse(fork)
-    cf = next(iter(res['VWCF'].values())).data
+
+    def one(t):
+        rs = res.get(t, {})
+        if base is None:
+            return next(iter(rs.items()), (None, None))
+        return (base, rs[base]) if base in rs else (None, None)
+
+    cf = one('VWCF')[1].data
     top, left, bottom, right = struct.unpack('>hhhh', cf[4:12])
     cast_start, cast_end = struct.unpack('>HH', cf[12:16])
     # (the first CD release's older movies have a shorter VWCF, without the version)
     version = struct.unpack('>H', cf[36:38])[0] if len(cf) >= 38 else 0
     mv = Movie(version, (left, top, right, bottom), resources=res)
 
-    if 'VWCR' in res:
-        cr_id, cr = next(iter(res['VWCR'].items()))
-        offset = cr_id
-        _parse_cast(mv, cr.data, cast_start, cast_end, offset, res)
-    if 'VWSC' in res:
-        mv.frames = _parse_score(next(iter(res['VWSC'].values())).data)
-    if 'VWLB' in res:
-        mv.labels = _parse_labels(next(iter(res['VWLB'].values())).data)
+    cr_id, cr = one('VWCR')
+    if cr is not None:
+        _parse_cast(mv, cr.data, cast_start, cast_end, cr_id, res)
+    sc = one('VWSC')[1]
+    if sc is not None:
+        mv.frames = _parse_score(sc.data)
+    lb = one('VWLB')[1]
+    if lb is not None:
+        mv.labels = _parse_labels(lb.data)
     return mv
 
 
+def movie_ids(fork):
+    """The ids of the movies stored in a stack's resource fork (each has a VWCF)."""
+    return sorted(rsrc.parse(fork).get('VWCF', {}))
+
+
 def _parse_cast(mv, data, start, end, offset, res):
-    names = _cast_names(res, offset)
+    names = _cast_names(res, offset, start, end)
     o = 0
     for cid in range(start, end + 1):
         if o >= len(data):
@@ -139,11 +154,13 @@ def _parse_cast(mv, data, start, end, offset, res):
         mv.cast[cid] = m
 
 
-def _cast_names(res, offset):
-    """VWCI holds per-member info; the name is its last Pascal-string entry."""
+def _cast_names(res, offset, start, end):
+    """VWCI holds per-member info; the name is its last Pascal-string entry. (A stack's fork
+    can hold several movies' members: only this movie's cast range is its own.)"""
     names = {}
     for rid, r in res.get('VWCI', {}).items():
-        names[rid - offset] = _vwci_name(r.data)
+        if start <= rid - offset <= end:
+            names[rid - offset] = _vwci_name(r.data)
     return names
 
 

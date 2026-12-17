@@ -54,7 +54,12 @@ picture (masked), card buttons and fields. `lock screen` defers drawing, and `vi
 The converter flattens each movie's score into per-frame sprite lists (cast member, position,
 ink) and stores cast bitmaps in `osmoimg.dat`. The player draws frames over the card. Copy,
 matte, mask and transparent inks are image draws; reverse and ghost inks use per-pixel
-surface operations.
+surface operations. A frame's tempo is its frames per second, or a pause (`-n`: n seconds on
+that frame, as VideoWorks' tempos 196-255 are).
+
+Movies come from movie files, named as the file, and from stacks: Spelunx keeps its movies in
+the `Spelunx` stack's resources, each numbered by its score's resource id, and plays them with
+`playMovie name, movieResource, id`. The converter names those `#<id>`.
 
 ## Add-on commands (XCMDs)
 

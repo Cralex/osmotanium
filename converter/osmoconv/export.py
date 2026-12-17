@@ -411,7 +411,16 @@ class Exporter:
         self.add_system_fonts()
         for f in self.files:
             if f.type in (b'VWMD', b'VWPR'):    # Director movie / its "protected" form
-                self.add_movie(f)
+                self.add_movie(f.name, f.rsrc)
+        # Movies stored in a stack (Spelunx: playMovie "SX", movieResource, 1024): named #<id>,
+        # the player's name for "movieResource <id>". The first stack with an id has it.
+        named = {n for n, _ in self.movies}
+        for f in stacks:
+            if f.rsrc and b'VWCF' in f.rsrc:
+                for rid in director.movie_ids(f.rsrc):
+                    if f'#{rid}' not in named:
+                        self.add_movie(f'#{rid}', f.rsrc, rid)
+                        named.add(f'#{rid}')
         # compile scripts once all objects exist
         for o in self.objs:
             if o.stack is not None:
@@ -809,11 +818,12 @@ class Exporter:
                         self.clips.append(sound.Sound(synth.RATE, 1, 1, pcm).wav_bytes())
                         self.csnd_slots[(rid, i)] = -len(self.clips)
 
-    def add_movie(self, f):
+    def add_movie(self, name, fork, base=None):
+        """A movie file's movie (its resource fork), or the one numbered base in a stack's."""
         try:
-            mv = director.parse(f.rsrc)
+            mv = director.parse(fork, base)
         except Exception as e:      # a damaged movie should not stop the conversion
-            print(f'movie {f.name}: {e!r}')
+            print(f'movie {name}: {e!r}')
             return
         cast_slots = {}     # cast id -> clip slot as the score plays it (negative: held)
         name_slots = {}     # cast id -> clip slot for "play name" (the sound once)
@@ -833,7 +843,8 @@ class Exporter:
         # (stack -1 after the stacks' own), they only fill names nothing else has.
         by_data = {id(data): cid for cid, data in mv.sounds.items()}
         known = {n.lower() for _, n, _ in self.sounds}
-        for r in (mv.resources or {}).get('snd ', {}).values():
+        # (a stack's movie: its sounds are the stack's own)
+        for r in (mv.resources or {}).get('snd ', {}).values() if base is None else ():
             cid = by_data.get(id(r.data))
             if r.name and cid in name_slots and r.name.lower() not in known:
                 self.sounds.append((-1, r.name, name_slots[cid]))
@@ -842,7 +853,7 @@ class Exporter:
         for fr in mv.frames:
             first = next((sp for sp in fr.sprites if sp.active and sp.type == 1 and sp.cast in mv.cast), None)
             if first is not None:
-                self.movie_refs[f.name] = (first.x, first.y)
+                self.movie_refs[name] = (first.x, first.y)
                 break
         variants = {}
         frames = []
@@ -884,13 +895,16 @@ class Exporter:
                     elif CSND_FIRST_TYPE <= typ <= CSND_LAST_TYPE:
                         slot = self.csnd_slots.get((512 + typ, val), 0)
                 sounds.append(slot)
-            tempo = fr.tempo if 0 < fr.tempo <= 120 else 0
+            # 1-120: frames per second from here on; 196-255: wait 256 - t seconds on this frame
+            # (Spelunx's intro and elevator), written as -seconds; the rest (wait for a click or
+            # a sound) is left out
+            tempo = fr.tempo if 0 < fr.tempo <= 120 else fr.tempo - 256 if fr.tempo >= 196 else 0
             # the registration point of the frame's first sprite: the 1991 CD's VideoWorks
             # add-on puts that of the first frame a range plays at vwLocation h,v
             first = next((sp for sp in fr.sprites if sp.active and sp.type == 1 and sp.cast in mv.cast), None)
             ref = (first.x, first.y) if first is not None else (NO_REF, NO_REF)
             frames.append((tempo, sounds[0], sounds[1], sprites, ref))
-        self.movies.append((f.name, frames))
+        self.movies.append((name, frames))
 
     def write_movies(self):
         body = Writer()
