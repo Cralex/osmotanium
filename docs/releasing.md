@@ -23,7 +23,7 @@ either way; ScummVM's own saves only load with the same player and data.
 1. On main, set `VERSION` to the release (`1.0.0`), commit and push.
 2. Tag it and push the tag: `git tag v1.0.0 && git push origin v1.0.0`.
 3. The *Build player* workflow builds every player, checks the tag against `VERSION` and makes
-   a **draft** release with them: `osmotanium-1.0.0-<edition>.zip` (cd, cd1991, floppy) and
+   a **draft** release with them: `osmotanium-1.0.0-<edition>.zip` (cd, cd1991, floppy, spelunx1) and
    the `-debug` ones that write a log.
 4. Try the zips, and the web converter with them (below), write the notes and publish the
    draft. Publishing it starts the *Web converter* workflow, which puts the page, the converter

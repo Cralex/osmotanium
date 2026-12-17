@@ -239,6 +239,12 @@ cursors, fonts, sounds and Director movies. Two more commands help with investig
 `python -m osmoconv extract <image> <folder>` dumps every card as a PNG, the scripts as JSON,
 the sounds as WAV and the movies' frames. `tools/show.py` prints one card's scripts.
 
+**Games and editions** are listed in `games.py`, which tells them apart by the stacks on the
+disk, and names the player each one needs. Besides Cosmic Osmo, work has started on Cyan's
+*Spelunx and the Caves of Mr. Seudo*: version 1.0 (1991) converts and starts in its own player,
+`player-spelunx1`, but isn't playable yet; the colour version 2.01 (1993) is recognised but has
+no player.
+
 **The earlier CD release** (files dated 1991, HyperCard 1.2.5 stacks, with the game in
 "Cosmic Osmo (11kHz)" and "Cosmic Osmo (22kHz)" folders) converts too, from its 22 kHz copy,
 and plays in its own player build, `player-cd1991`. Its movies' stock MacroMind sounds
@@ -264,6 +270,7 @@ one, Osmo's ship door on the first card already starts open.
 | `sound.py`, `notes.py` | `snd ` resources to WAV; HyperCard's `play` notes rendered at pitch |
 | `synth.py` | the 1991 CD's MacroMind synthesizer sounds (scripts and the explosions' noise routine) |
 | `fonts.py`, `pict.py` | Bitmap fonts (the game's, Apple's or the stand-ins); 1-bit PICTs |
+| `games.py` | The games and editions, and which one a disk holds |
 | `export.py`, `clib.py` | Writing the player's data files and `audio.vox` |
 
 Format reference for Director: ScummVM's Director engine (`engines/director`). How the player
@@ -290,13 +297,13 @@ powershell -ExecutionPolicy Bypass -File player\build.ps1 -Target player-cd
 The game lands in `build\out\<target>\Data` (`Osmo.ags`, `acsetup.cfg`). If the editor stalls
 on a dialog, the script saves a screenshot of the desktop to `build/`.
 
-Targets: `player-cd`, `player-cd1991` and `player-floppy` (the game, writing a debug log to the
-save folder); `release-cd`, `release-cd1991` and `release-floppy` (no log, and AGS's debug mode
-off: for playing, and for slower ScummVM platforms); `test` (runtime checks of the AGS features
-the player relies on). The player is the same for every edition; each build carries its
-edition's title, ids and save folder.
+Targets: `player-<edition>` for `cd`, `cd1991`, `floppy` and `spelunx1` (the game, writing a
+debug log to the save folder); `release-<edition>` (no log, and AGS's debug mode off: for
+playing, and for slower ScummVM platforms); `test` (runtime checks of the AGS features the
+player relies on). The player is the same for every game and edition; each build carries its
+game, and its edition's title, ids and save folder, and refuses another game's data.
 
-**GitHub Actions** builds the three test players whenever a push changes the player (and
+**GitHub Actions** builds the test players whenever a push changes the player (and
 publishes them as the `snapshot` pre-release), every player for a version tag (as a draft
 release: [docs/releasing.md](docs/releasing.md)), and on
 demand (the *Build player* workflow: every target in parallel, one target, or `release` for the
