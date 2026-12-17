@@ -3,6 +3,12 @@
 *.img
 *.dsk
 *.toast
+*.bin
+*.dmg
+*.sit
+*.SIT
+*.sea
+/*.zip
 out/
 .venv/
 __pycache__/
