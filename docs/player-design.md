@@ -55,7 +55,8 @@ The converter flattens each movie's score into per-frame sprite lists (cast memb
 ink) and stores cast bitmaps in `osmoimg.dat`. The player draws frames over the card. Copy,
 matte, mask and transparent inks are image draws; reverse and ghost inks use per-pixel
 surface operations. A frame's tempo is its frames per second, or a pause (`-n`: n seconds on
-that frame, as VideoWorks' tempos 196-255 are).
+that frame, as VideoWorks' tempos 196-255 are). A movie played without `movieNoClear` starts
+on its stage colour, white or black (Spelunx's intro).
 
 Movies come from movie files, named as the file, and from stacks: Spelunx keeps its movies in
 the `Spelunx` stack's resources, each numbered by its score's resource id, and plays them with

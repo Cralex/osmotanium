@@ -84,6 +84,7 @@ class Movie:
     labels: dict = field(default_factory=dict)  # frame number (1-based) -> label
     sounds: dict = field(default_factory=dict)  # cast id -> raw 'snd ' data
     resources: dict = None
+    stage_color: int = 0             # palette index the stage clears to: 0 white, 255 black
 
 
 def parse(fork, base=None):
@@ -103,6 +104,8 @@ def parse(fork, base=None):
     # (the first CD release's older movies have a shorter VWCF, without the version)
     version = struct.unpack('>H', cf[36:38])[0] if len(cf) >= 38 else 0
     mv = Movie(version, (left, top, right, bottom), resources=res)
+    if len(cf) >= 28:
+        mv.stage_color = struct.unpack('>H', cf[26:28])[0]
 
     cr_id, cr = one('VWCR')
     if cr is not None:

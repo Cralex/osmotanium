@@ -371,6 +371,7 @@ class Exporter:
         self.voices = {}          # (stack handle or -1, lower-case name) -> decoded Sound
         self.tunes = {}           # (voice key, tempo, notes) -> clip slot
         self.movie_refs = {}      # movie name -> (x, y) registration point used by movieLocation
+        self.movie_stage = {}      # movie name -> 1 when its stage is black
         self.compiling_stack = -1
         self.code.clip_for_notes = self.render_tune
         self.code.clips_for_any_voice = self.render_tune_any_voice
@@ -904,6 +905,8 @@ class Exporter:
             first = next((sp for sp in fr.sprites if sp.active and sp.type == 1 and sp.cast in mv.cast), None)
             ref = (first.x, first.y) if first is not None else (NO_REF, NO_REF)
             frames.append((tempo, sounds[0], sounds[1], sprites, ref))
+        # the stage colour (black for Spelunx's intro): the screen a movie clears to
+        self.movie_stage[name] = 1 if mv.stage_color >= 128 else 0
         self.movies.append((name, frames))
 
     def write_movies(self):
@@ -914,7 +917,7 @@ class Exporter:
             # playMovie's movieLocation h,v puts the registration point of the first sprite
             # in the movie's first non-empty frame at h,v
             ref = self.movie_refs.get(name, (0, 0))
-            body.ints([len(frames), ref[0], ref[1]])
+            body.ints([len(frames), ref[0], ref[1], self.movie_stage.get(name, 0)])
             for tempo, s1, s2, sprites, fref in frames:
                 body.ints([tempo, s1, s2, len(sprites), fref[0], fref[1]])
                 for sp in sprites:
