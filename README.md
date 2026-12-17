@@ -73,6 +73,11 @@ game ("Cosmic Osmo (CD)", "Cosmic Osmo (CD 1991)" or "Cosmic Osmo (Floppy)"); th
 so play it anyway. Each edition has its own save folder, so keep each one in its own folder and
 they won't share progress.
 
+**Set pixel-perfect scaling.** The games are black-and-white pictures, built of 1-pixel
+dither patterns, and at an uneven scale or with filtering they blur or show stripes. Select the
+game, choose **Game Options… → Graphics**, tick **Override global graphic settings**, set
+**Stretch mode** to **Pixel-perfect scaling** and untick **Filter graphics**.
+
 ## Keys
 
 The game is played with the mouse. A few keys stand in for things the original offered through
@@ -317,7 +322,7 @@ Copy `tools-env.example.sh` to `tools-env.sh` and set its paths first.
 - `tools/check-player.sh` compile-checks the player's scripts in seconds with AGS's own script
   compiler, built from the AGS source by `tools/agscheck/build.sh`.
 - `tools/play.sh` lists the play folders (`build/play-<edition>`) with their game and edition,
-  and opens the one you pick in ScummVM, with your usual settings and save folder.
+  and opens the one you pick in ScummVM, with your usual save folder and pixel-perfect scaling.
   `tools/play.sh setup <disk image> [--fonts ...]` converts a disk into its play folder with the
   player from `build/vm` (add `release` before the image for the release player), and
   `tools/play.sh refresh` sets every folder up again the same way after changes.

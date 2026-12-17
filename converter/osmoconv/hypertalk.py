@@ -437,6 +437,14 @@ class StmtParser:
             # (play "Iraq&Roll" && x+1 names the sound "Iraq&Roll 2")
             ops = ('&', '&&', '+', '-', '*', '/')
             n = 1
+            if rest and rest[0].text == '(' and rest[0].kind != 'str':
+                # a computed name in brackets: play (theSnd & it) (Spelunx)
+                depth, n = 0, 0
+                while n < len(rest):
+                    depth += 1 if rest[n].text == '(' else -1 if rest[n].text == ')' else 0
+                    n += 1
+                    if depth == 0:
+                        break
             while n < len(rest) and (rest[n].text in ops or rest[n - 1].text in ops):
                 n += 1
             snd_toks, after = rest[:n], rest[n:]
@@ -646,7 +654,12 @@ def parse_destination(toks):
             si = i
             break
     stack = ExprParser(toks[si + 2:]).parse_all() if si is not None else None
-    target = ObjectParser(toks[:si] if si is not None else toks).parse_all()
+    ctoks = toks[:si] if si is not None else toks
+    # a name built by an expression: go to card "M" & T_MONTH (Spelunx's calendar)
+    if (len(ctoks) > 2 and w[0] in ('card', 'cd') and ctoks[1].kind == 'str'
+            and ctoks[2].text in ('&', '&&')):
+        return ('card', ('obj', 'card', None, ('name', ExprParser(ctoks[1:]).parse_all())), stack)
+    target = ObjectParser(ctoks).parse_all()
     return ('card', target, stack)
 
 
@@ -704,8 +717,11 @@ class ExprParser:
         return self.toks[j] if j < len(self.toks) else None
 
     def peekw(self, k=0):
+        """The next token as a keyword or operator: a quoted string ("-", "to") is never one."""
         t = self.peek(k)
-        return t.low if t else None
+        if t is None:
+            return None
+        return '"' + t.low if t.kind == 'str' else t.low
 
     def take(self):
         t = self.peek()
@@ -761,17 +777,17 @@ class ExprParser:
                 if w1 == 'not' and w2 in ('in', 'within'):
                     self.pos += 3
                     return 'is not ' + w2
+                if w1 in ('a', 'an') or (w1 == 'not' and w2 in ('a', 'an')):
+                    neg = w1 == 'not'
+                    self.pos += 3 if neg else 2
+                    typ = self.take().low
+                    return ('isnot a ' if neg else 'is a ') + typ
                 if w1 == 'not':
                     self.pos += 2
                     return '<>'
                 if w1 in ('in', 'within'):
                     self.pos += 2
                     return 'is ' + w1
-                if w1 in ('a', 'an') or (w1 == 'not' and w2 in ('a', 'an')):
-                    neg = w1 == 'not'
-                    self.pos += 3 if neg else 2
-                    typ = self.take().low
-                    return ('isnot a ' if neg else 'is a ') + typ
                 self.pos += 1
                 return '='
             if w0 in ('=', '<>', '≠', 'contains'):
@@ -793,6 +809,11 @@ class ExprParser:
             self.pos += 1
             return w0
         return None
+
+    def factor(self):
+        """One value, as HyperCard reads an object's name or number, or what "of" applies to:
+        "card field theTime * 60" multiplies the field's contents (Spelunx's thunder timer)."""
+        return self.unary()
 
     def unary(self):
         w = self.peekw()
@@ -856,7 +877,7 @@ class ExprParser:
         if w in UNARY_FUNCS and self.peekw(1) == 'of':
             self.take()
             self.take()
-            return ('call', w, [self.expr(6)])
+            return ('call', w, [self.factor()])
         # objects as values (contents of fields, names...)
         obj = self.object_ref()
         if obj is not None:
@@ -934,10 +955,10 @@ class ExprParser:
         if self.peekw() in ('of', 'in') and takes_of and name not in ('mouse',):
             self.take()
             if name in UNARY_FUNCS:
-                return ('call', name, [self.expr(6)])
+                return ('call', name, [self.factor()])
             obj = self.object_ref()
             if obj is None:
-                obj = self.expr(6)
+                obj = self.factor()
             return ('prop', (' '.join(mods + [name])), obj)
         if self.pos - start >= 1 and (name in THE_FUNCS or start != self.pos - 1 or True):
             if self.toks[start].low != 'the':
@@ -960,7 +981,7 @@ class ExprParser:
         self.take()
         obj = self.object_ref()
         if obj is None:
-            obj = self.expr(6)
+            obj = self.factor()
         return ('prop', ' '.join(mods + [name]), obj)
 
     def expect_any(self, words):
@@ -981,11 +1002,17 @@ class ExprParser:
             sel = ('ord', ORDINALS[w])
         elif w in CHUNKS and self.peek(1) is not None and self.peekw(1) not in ('of', 'in'):
             ctype = CHUNKS[self.take().low]
-            a = self.expr(5)
-            b = None
-            if self.peekw() == 'to':
-                self.take()
-                b = self.expr(5)
+            # not a chunk when no expression follows: a variable named like one ("item 1 of
+            # word * 38", Spelunx's WordToLoc, whose parameter is "word")
+            try:
+                a = self.expr(5)
+                b = None
+                if self.peekw() == 'to':
+                    self.take()
+                    b = self.expr(5)
+            except ParseError:
+                self.pos = start
+                return None
             sel = ('range', a, b)
         else:
             self.pos = start
@@ -997,7 +1024,7 @@ class ExprParser:
         # chunks nest: "char 1 of word 2 of x"
         inner = self.chunk_expr()
         if inner is None:
-            inner = self.object_ref() or self.expr(6)
+            inner = self.object_ref() or self.factor()
         return ('chunk', ctype, sel, inner)
 
     def object_ref(self):
@@ -1037,7 +1064,7 @@ class ExprParser:
             return None
         if nw == 'id':
             self.take()
-            return ('obj', kind, layer, ('id', self.expr(6)))
+            return ('obj', kind, layer, ('id', self.factor()))
         if nw in ('of', 'in', 'to', ',', ')', 'then', 'is', '=', '&', '&&', 'with', 'and', 'or'):
             if kind in ('card', 'bkgd'):
                 return ('obj', kind, layer, ('this',))
@@ -1048,7 +1075,7 @@ class ExprParser:
             self.take()
             ref = ('name', ('lit', t.text))
         else:
-            ref = ('num', self.expr(6))
+            ref = ('num', self.factor())
         obj = ('obj', kind, layer, ref)
         if kind in ('button', 'field') and self.peekw() in ('of', 'in') and self.peekw(1) in ('card', 'cd', 'background', 'bkgnd', 'bg'):
             self.take()

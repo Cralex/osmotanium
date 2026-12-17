@@ -106,4 +106,5 @@ esac
 [ -f "$dir/osmo.dat" ] || { echo "no game in $dir" >&2; exit 1; }
 dir="$(cd "$dir" && pwd)"
 echo "$(basename "$dir"): $(describe "$dir")"
-exec "$scummvm" --path="$dir" --auto-detect
+# pixel-perfect: whole-number scaling, unfiltered (1-bit pictures blur or wobble otherwise)
+exec "$scummvm" --path="$dir" --auto-detect --stretch-mode=pixel-perfect --no-filtering --no-aspect-ratio
