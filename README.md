@@ -316,6 +316,11 @@ Copy `tools-env.example.sh` to `tools-env.sh` and set its paths first.
 
 - `tools/check-player.sh` compile-checks the player's scripts in seconds with AGS's own script
   compiler, built from the AGS source by `tools/agscheck/build.sh`.
+- `tools/play.sh` lists the play folders (`build/play-<edition>`) with their game and edition,
+  and opens the one you pick in ScummVM, with your usual settings and save folder.
+  `tools/play.sh setup <disk image> [--fonts ...]` converts a disk into its play folder with the
+  player from `build/vm` (add `release` before the image for the release player), and
+  `tools/play.sh refresh` sets every folder up again the same way after changes.
 - `tools/runtest.sh <folder> [seconds]` runs the player in ScummVM from `<folder>/game` (the
   player plus converted data) with a script of test steps in `osmo.autotest` (`wait`, `click`,
   `go <stack> <card id>`, `shot`, `key`, `global`, `quit`...: see `player/src/PlayerGlobal.asc`),
