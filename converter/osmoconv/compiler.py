@@ -11,7 +11,7 @@ PROP_INDEX = {p: i for i, p in enumerate(vmspec.PROPERTIES)}
 CHUNK_INDEX = {c: i for i, c in enumerate(vmspec.CHUNK_TYPES)}
 KIND_INDEX = {k: i for i, k in enumerate(vmspec.OBJ_KINDS)}
 LAYER_INDEX = {'default': 0, None: 0, 'card': 1, 'bkgd': 2}
-PREP_INDEX = {'into': 0, 'after': 1, 'before': 2}
+PREP_INDEX = {'into': 0, 'after': 1, 'before': 2, 'delete': 3}
 
 # "the X" names that are functions rather than properties
 THE_FUNCTION_NAMES = {'ticks': 'ticks', 'tick': 'ticks', 'seconds': 'seconds', 'secs': 'seconds',
@@ -184,7 +184,9 @@ class HandlerCompiler:
         self.store(container, newval, 'into')
 
     def s_delete(self, s):
-        self.store(s[1], lambda: self.pushc(''), 'into')
+        # a chunk goes with its delimiter (CHUNKREP's delete); anything else is emptied
+        prep = 'delete' if s[1][0] == 'chunk' else 'into'
+        self.store(s[1], lambda: self.pushc(''), prep)
 
     def s_set(self, s):
         _, prop, obj, value = s
