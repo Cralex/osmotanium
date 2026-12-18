@@ -39,11 +39,18 @@ generates the player's AGS header, so the converter and player can't drift apart
   built-ins. Handlers are looked up by (object, message number).
 * Blocking commands (`wait`, `play` followed by `wait until the sound is "done"`,
   `playMovie`, visual effects) run AGS `Wait()` loops, so rendering and audio continue.
+* Values are strings; whole numbers are worked out exactly as ints, the rest as AGS floats
+  (which keep about 7 digits, too few for `the seconds`).
+* A part script with no handlers is kept as text for `the script of` (Spelunx's plant buttons
+  hold a `set icon of ...` line that a handler runs with `do`).
 * Object state (button icons, visibility, hilites, field text, paintings) lives in player
   arrays. What HyperCard would have written back to the stacks is kept between sessions (see
   below); globals aren't, as in HyperCard.
 
 ## Rendering
+
+A background field with HyperCard 2's shared text shows one text on every card; others keep
+a text per card. Fields have a scroll (pixels, not kept between sessions).
 
 Layer order matches HyperCard: background picture, background buttons and fields, card
 picture (masked), card buttons and fields. `lock screen` defers drawing, and `visual effect` and
