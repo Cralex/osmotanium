@@ -13,3 +13,4 @@ trap 'rm -rf "$proj"' EXIT
   "$here/player/src/PlayerGlobal.asc" --nibble-font --vmspec-header --src "$here/player/src" \
   --module Osmo --clip-slots 4 --define OSMO_GAME=osmo --define "OSMO_TITLE=Cosmic Osmo" > /dev/null
 "$here/.venv/bin/python" "$here/tools/agscheck/check.py" "$proj/p"
+"$here/.venv/bin/python" "$here/tools/agscheck/precedence.py" "$here"/player/src/*.asc && echo "precedence: ok"
