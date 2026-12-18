@@ -87,14 +87,22 @@ PICT with its name. The player draws open windows over the card with a one-pixel
 showing the picture from the window's scroll; `rect`, `loc` and `scroll` of `window <name>`
 work, as do `show`, `hide` and `close window`, `there is a window` and `the windows`. Window
 rects are taken as card coordinates: the compact Macs Spelunx targets showed the card window
-at the screen's top-left. A click in a window sends `mouseDownInPicture name, loc`.
+at the screen's top-left, and `the card window` is the screen's 512x342. A click in a window
+sends `mouseDownInPicture name, loc`. A change to a window redraws only its area.
+
+`xMap h, v` opens the cave map (PICT "Map") the same way, as a HyperCard palette: a title bar
+to drag it by (sending `moveMap`), a close box, and a `room` property that inverts a 6-pixel dot
+at a point of the map. The converter draws pictures of either PICT version: bitmaps, 1-bit
+PixMaps, rectangles, ovals, lines, and text in Apple's bitmap fonts.
 
 ## Add-on commands (XCMDs)
 
 Cyan's add-on commands are native 68000 code, so each one the game needs is reimplemented in
 the player from its disassembly: `Elevator`, `xLine`, `xSCL` (ShipChip), `xRG` (RubberGut),
-`NumToIcon`, `Animate`, `XCursor`/`SetCursor2`, Spelunx's `xToaster` and its animation
-studio's `xClip`, `xCIcon3` and `xMCStamper`, and MacroMind's `PlayMovie`, `ClipMovie` and
+`NumToIcon`, `Animate`, `XCursor`/`SetCursor2`, Spelunx's `xToaster`, its animation studio's
+`xClip`, `xCIcon3` and `xMCStamper`, its drawing studio's `xColor`, `xLine` (with the pen size,
+pattern and colour `xColor` sets, clipped to the drawing area) and `xPaintPlayer`, the
+telescope's `xZoom` and the cave map's `xMap`, and MacroMind's `PlayMovie`, `ClipMovie` and
 `GetFrameMovie`. An add-on that draws on the screen draws over the card as shown; the next
 full redraw (a card change, `unlock screen`) clears it, as HyperCard's did. Startup checks (`xWindowFrame`, `xVirtual`, `xDepth`, `SetMode`...) are no-ops.
 
