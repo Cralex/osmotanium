@@ -114,7 +114,7 @@ PROPERTIES = [
     'powerkeys', 'textarrows', 'usermodify', 'brush', 'pattern', 'linesize', 'filled',
     'centered', 'grid', 'multiple', 'polysides', 'scroll', 'sharedhilite', 'marked',
     'abbr name', 'abbr id', 'long id', 'textheight', 'family', 'cmdchar',
-    'windows', 'scale',
+    'windows', 'scale', 'room',
 ]
 
 PROP_ALIASES = {'location': 'loc', 'highlight': 'hilite', 'highlite': 'hilite', 'rectangle': 'rect',

@@ -577,7 +577,7 @@ class Exporter:
             if (sh, fam, size) not in self.fonts:
                 self.fonts[(sh, fam, size)] = self.font_record(f)
         for rid, r in res.get('PICT', {}).items():
-            dec = macpict.decode(r.data)
+            dec = macpict.decode(r.data, self.system_strikes())
             if dec is not None:
                 w, h, rows = dec
                 img = Image(w, h, [rows_from_bits(lambda x, y: rows[y][x], w, h),
@@ -763,13 +763,19 @@ class Exporter:
                     done[dk] = len(self.clips)
                 self.sounds.append((sh, f'__pitch:{name}:{midi}', done[dk]))
 
+    def system_strikes(self):
+        """Apple's bitmap fonts from --fonts, {(family id, size): Font} (also for pictures' text)."""
+        if getattr(self, '_strikes', None) is None:
+            self._strikes = {}
+            for path in self.font_paths:
+                for res in disk.resource_maps(path):
+                    for key, f in macfonts.fonts_in(res, standard_names=True).items():
+                        self._strikes.setdefault(key, f)
+        return self._strikes
+
     def add_system_fonts(self):
         """Chicago, Geneva, Monaco...: Apple's from --fonts if given, else the stand-ins."""
-        supplied = {}
-        for path in self.font_paths:
-            for res in disk.resource_maps(path):
-                for key, f in macfonts.fonts_in(res, standard_names=True).items():
-                    supplied.setdefault(key, f)
+        supplied = self.system_strikes()
         print(f'fonts: {len(supplied)} supplied strikes'
               + (f' ({", ".join(f"{fam}/{size}" for fam, size in sorted(supplied))})' if supplied else ''))
         for (fam, size), f in list(supplied.items()) + list(macfonts.builtin_fonts().items()):
