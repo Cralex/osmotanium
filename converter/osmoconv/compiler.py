@@ -633,6 +633,8 @@ class HandlerCompiler:
                 self.emit('UN', vmspec.UNOPS.index('not'))
         elif k == 'there':
             _, what, neg = e
+            if what[0] == 'win':
+                what = ('thing', 'window', what[1])
             if what[0] == 'obj' and what[1] != 'stack':
                 self.objref(what)
                 self.pushc('')
