@@ -129,10 +129,13 @@ def _text(canvas, fonts, fam, size, h, v, text, fg_black):
         x += g.advance * k
 
 
-def decode(data, fonts=None):
+def decode(data, fonts=None, ops=None):
     """PICT -> (width, height, rows of bools: True = black), or None if it holds anything other
     than what this draws (and the opcodes that don't draw). fonts: {(family id, size): Font}
-    for its text."""
+    for its text. ops, a list, gets the drawing as shapes and text, for a player that draws it
+    at other sizes (Spelunx's telescope zooms in 16 times): 'frame', top, left, w, h first, then
+    ('shape', 'rect' or 'oval', verb, t, l, b, r, black) and ('text', family, size, h, v, black,
+    bytes); 'bitmap' marks anything else drawn."""
     if len(data) < 12:
         return None
     top, left, bottom, right = struct.unpack('>hhhh', data[2:10])
@@ -146,6 +149,10 @@ def decode(data, fonts=None):
     else:
         return None
     cv = _Canvas(top, left, w, h)
+    if ops is not None:
+        ops.append(('frame', top, left, w, h))
+    else:
+        ops = []
     fg_black = True
     pen = 1
     fam, size = 0, 12
@@ -220,22 +227,26 @@ def decode(data, fonts=None):
         elif op == 0x20:                                  # line
             v0, h0, v1, h1 = rect(p)
             cv.line(h0, v0, h1, v1, fg_black, pen)
+            ops.append(('bitmap',))
             pen_h, pen_v = h1, v1
             p += 8
         elif op == 0x21:                                  # lineFrom
             v1, h1 = struct.unpack('>hh', data[p:p + 4])
             cv.line(pen_h, pen_v, h1, v1, fg_black, pen)
+            ops.append(('bitmap',))
             pen_h, pen_v = h1, v1
             p += 4
         elif op == 0x22:                                  # shortLine
             v0, h0 = struct.unpack('>hh', data[p:p + 4])
             dh, dv = struct.unpack('>bb', data[p + 4:p + 6])
             cv.line(h0, v0, h0 + dh, v0 + dv, fg_black, pen)
+            ops.append(('bitmap',))
             pen_h, pen_v = h0 + dh, v0 + dv
             p += 6
         elif op == 0x23:                                  # shortLineFrom
             dh, dv = struct.unpack('>bb', data[p:p + 2])
             cv.line(pen_h, pen_v, pen_h + dh, pen_v + dv, fg_black, pen)
+            ops.append(('bitmap',))
             pen_h, pen_v = pen_h + dh, pen_v + dv
             p += 2
         elif 0x28 <= op <= 0x2B:                          # text
@@ -257,6 +268,7 @@ def decode(data, fonts=None):
             text = data[p + 1:p + 1 + n]
             p += 1 + n
             _text(cv, fonts, fam, size, tx_h, tx_v, text, fg_black)
+            ops.append(('text', fam, size, tx_h, tx_v, fg_black, text))
         elif 0x30 <= op <= 0x3C or 0x50 <= op <= 0x5C:    # rect / oval
             kind = 'rect' if op < 0x50 else 'oval'
             verb = op & 7
@@ -271,8 +283,10 @@ def decode(data, fonts=None):
             if verb > 4:
                 return None
             cv.shape(kind, verb, *r, fg_black=fg_black, pen=pen)
+            ops.append(('shape', kind, verb, *r, fg_black) if verb in (1, 2, 4) else ('bitmap',))
         elif op in (0x90, 0x98):                          # BitsRect / PackBitsRect
             q = _bits(data, p, cv, op == 0x98)
+            ops.append(('bitmap',))
             if q is None:
                 return None
             p = q

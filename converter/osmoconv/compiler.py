@@ -279,7 +279,13 @@ class HandlerCompiler:
             breaks.append(self.emit('JF', 0))
             self.loops.append((breaks, conts))
             self.stmts(body)
+            # the last pass leaves the variable at the end value, as HyperCard does (Spelunx's
+            # telescope coordinates click at the column its motor loop ended on)
             cont = self.here()
+            self.load_var(var)
+            self.emit('PUSHL', limit)
+            self.emit('BIN', BIN_INDEX['>' if down else '<'])
+            breaks.append(self.emit('JF', 0))
             self.load_var(var)
             self.pushc('1')
             self.emit('BIN', BIN_INDEX['-' if down else '+'])

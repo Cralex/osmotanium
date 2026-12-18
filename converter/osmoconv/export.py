@@ -241,6 +241,23 @@ def standin_sound(name):
     return sound.Sound(rate, 1, 1, bytes(pcm), base_note=60)
 
 
+def vector_text(ops):
+    """A picture of shapes and text as lines the player draws at any size (data 12): F,top,left,
+    w,h; R or O,verb,t,l,b,r,black; T,family,size,h,v,black,text. Empty if it holds bitmaps."""
+    if any(o[0] == 'bitmap' for o in ops) or not any(o[0] == 'shape' for o in ops):
+        return ''
+    out = []
+    for o in ops:
+        if o[0] == 'frame':
+            out.append('F,%d,%d,%d,%d' % o[1:])
+        elif o[0] == 'shape':
+            out.append('%s,%d,%d,%d,%d,%d,%d' % ('R' if o[1] == 'rect' else 'O', o[2], o[3], o[4], o[5], o[6], o[7]))
+        else:
+            text = o[6].decode('mac_roman').replace('\n', ' ').replace('\r', ' ')
+            out.append('T,%d,%d,%d,%d,%d,%s' % (o[1], o[2], o[3], o[4], o[5], text))
+    return '\n'.join(out)
+
+
 def icon_image(data):
     """ICON resource: 32x32, 1 bit per pixel. HyperCard draws an icon opaque inside its outline
     (white enclosed by black stays white) and transparent outside, so set 1 is the enclosed
@@ -577,12 +594,13 @@ class Exporter:
             if (sh, fam, size) not in self.fonts:
                 self.fonts[(sh, fam, size)] = self.font_record(f)
         for rid, r in res.get('PICT', {}).items():
-            dec = macpict.decode(r.data, self.system_strikes())
+            ops = []
+            dec = macpict.decode(r.data, self.system_strikes(), ops)
             if dec is not None:
                 w, h, rows = dec
                 img = Image(w, h, [rows_from_bits(lambda x, y: rows[y][x], w, h),
                                    rows_from_bits(lambda x, y: not rows[y][x], w, h)])
-                self.picts.append((sh, rid, r.name or '', self.images.add(img)))
+                self.picts.append((sh, rid, r.name or '', self.images.add(img), vector_text(ops)))
         pat = res.get('PAT#', {}).get(128)
         if pat is not None and not self.hc_patterns:
             # HyperCard's paint patterns (1-based; 1 white, 12 black), for "set pattern to n"
@@ -1033,9 +1051,10 @@ class Exporter:
             w.ints([sh, fam, size, len(rec)])
             w.ints(rec)
         w.int(len(self.picts))
-        for sh, rid, name, img in self.picts:
+        for sh, rid, name, img, vec in self.picts:
             w.ints([sh, rid, img])
             w.str(name)
+            w.str(vec)
         w.int(len(self.text_runs))
         for ch, ph, text, runs in self.text_runs:
             w.ints([ch, ph])
