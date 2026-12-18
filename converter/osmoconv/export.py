@@ -387,7 +387,7 @@ class Exporter:
         self.hc_patterns = ''     # HyperCard's PAT# 128 as hex, 16 digits per pattern
         self.stack_patterns = []  # (stack, its own 40 patterns as hex): the ones HyperCard paints with
         self.fonts = {}           # (stack handle or -1, family, size) -> font record (see font_record)
-        self.picts = []           # (stack handle or -1, PICT id, image): pictures add-ons draw
+        self.picts = []           # (stack handle or -1, PICT id, name, image): pictures add-ons and picture windows draw
         self.stack_scripts = {}   # stack handle -> all its scripts, lower case
 
     def new(self, obj):
@@ -582,7 +582,7 @@ class Exporter:
                 w, h, rows = dec
                 img = Image(w, h, [rows_from_bits(lambda x, y: rows[y][x], w, h),
                                    rows_from_bits(lambda x, y: not rows[y][x], w, h)])
-                self.picts.append((sh, rid, self.images.add(img)))
+                self.picts.append((sh, rid, r.name or '', self.images.add(img)))
         pat = res.get('PAT#', {}).get(128)
         if pat is not None and not self.hc_patterns:
             # HyperCard's paint patterns (1-based; 1 white, 12 black), for "set pattern to n"
@@ -1027,8 +1027,9 @@ class Exporter:
             w.ints([sh, fam, size, len(rec)])
             w.ints(rec)
         w.int(len(self.picts))
-        for sh, rid, img in self.picts:
+        for sh, rid, name, img in self.picts:
             w.ints([sh, rid, img])
+            w.str(name)
         w.int(len(self.text_runs))
         for ch, ph, text, runs in self.text_runs:
             w.ints([ch, ph])

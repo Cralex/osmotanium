@@ -479,8 +479,14 @@ class StmtParser:
             start = 2
         return ('wait', unit, self.ex(start, end))
 
+    def window_cmd(self, what):
+        """show/hide/close window <name>: a message the player handles (picture windows)."""
+        return ('send', what + 'window', [ExprParser(self.toks[2:]).parse_all()])
+
     def cmd_hide(self):
         w = self.w
+        if len(w) > 2 and w[1] == 'window':
+            return self.window_cmd('hide')
         if len(w) > 1 and w[1] in ('menubar', 'msg', 'message', 'pattern', 'tool', 'picture'):
             return ('nop',)
         if len(w) > 1 and w[1] in ('card', 'cd', 'bg', 'bkgnd', 'background'):
@@ -493,6 +499,8 @@ class StmtParser:
         return ('visible', ObjectParser(self.toks[1:]).parse_all(), False)
 
     def cmd_show(self):
+        if len(self.w) > 2 and self.w[1] == 'window':
+            return self.window_cmd('show')
         if len(self.w) > 1 and self.w[1] in ('menubar', 'msg', 'message', 'pattern', 'tool',
                                               'cards', 'all', 'marked'):
             return ('nop',)
@@ -586,6 +594,8 @@ class StmtParser:
         return ('nop',)
 
     def cmd_close(self):
+        if len(self.w) > 2 and self.w[1] == 'window':
+            return self.window_cmd('close')
         return ('nop',)
 
     def cmd_open(self):
@@ -1055,6 +1065,10 @@ class ExprParser:
             self.take()
             kind = OBJECTS[self.take().low]
             return ('obj', kind, None, ('rel', w[:4]))
+        if w == 'window' and self.peekw(1) is not None and ordinal is None:
+            # a picture window by name: window "ocean-M", window (N_PLANET & "-" & DEPTH)
+            self.take()
+            return ('win', self.factor())
         layer = None
         if w in ('card', 'cd', 'background', 'bkgnd', 'bg', 'bkgd') and self.peekw(1) in ('button', 'btn', 'field', 'fld', 'part'):
             layer = OBJECTS[self.take().low]

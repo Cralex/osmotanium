@@ -722,6 +722,12 @@ class HandlerCompiler:
             raise CompileError(f'ref {t}')
 
     def objref(self, o):
+        if o[0] == 'win':
+            # a picture window: the player knows it as "window:<name>"
+            self.pushc('window:')
+            self.expr(o[1])
+            self.emit('BIN', BIN_INDEX['&'])
+            return
         if o[0] != 'obj':
             # an expression naming an object (e.g. "the target" stored in a variable)
             self.expr(o)
