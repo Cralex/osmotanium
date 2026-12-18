@@ -40,7 +40,17 @@ generates the player's AGS header, so the converter and player can't drift apart
 * Blocking commands (`wait`, `play` followed by `wait until the sound is "done"`,
   `playMovie`, visual effects) run AGS `Wait()` loops, so rendering and audio continue.
 * Values are strings; whole numbers are worked out exactly as ints, the rest as AGS floats
-  (which keep about 7 digits, too few for `the seconds`).
+  (which keep about 7 digits, too few for `the seconds`). Sums, differences and comparisons
+  of whole numbers up to 12 digits are exact too: `the seconds` counts from 1904, as on the
+  Mac, because the stacks hold Cyan's own readings (Spelunx's terrarium and seed machine),
+  and that count passed 2^31 in 1972.
+* `the numberFormat` applies when a number is put into a field, the way HyperCard 2 formats
+  a number for display; it resets when the handlers finish.
+* `do` runs a message, or one of a few statements built at run time: `put` between fields,
+  lines of fields and the handler's variables, and `set` of an object's icon, hilite,
+  visibility, location or name.
+* AGS 3.5's compiler ranks `*` above `/` and `/` above `%`, so `a / b * c` is `a / (b * c)`.
+  `tools/check-player.sh` flags such chains in the player.
 * A part script with no handlers is kept as text for `the script of` (Spelunx's plant buttons
   hold a `set icon of ...` line that a handler runs with `do`).
 * Object state (button icons, visibility, hilites, field text, paintings) lives in player
@@ -83,8 +93,10 @@ at the screen's top-left. A click in a window sends `mouseDownInPicture name, lo
 
 Cyan's add-on commands are native 68000 code, so each one the game needs is reimplemented in
 the player from its disassembly: `Elevator`, `xLine`, `xSCL` (ShipChip), `xRG` (RubberGut),
-`NumToIcon`, `Animate`, `XCursor`/`SetCursor2`, and MacroMind's `PlayMovie`, `ClipMovie` and
-`GetFrameMovie`. Startup checks (`xWindowFrame`, `xVirtual`, `xDepth`, `SetMode`...) are no-ops.
+`NumToIcon`, `Animate`, `XCursor`/`SetCursor2`, Spelunx's `xToaster` and its animation
+studio's `xClip`, `xCIcon3` and `xMCStamper`, and MacroMind's `PlayMovie`, `ClipMovie` and
+`GetFrameMovie`. An add-on that draws on the screen draws over the card as shown; the next
+full redraw (a card change, `unlock screen`) clears it, as HyperCard's did. Startup checks (`xWindowFrame`, `xVirtual`, `xDepth`, `SetMode`...) are no-ops.
 
 ## Kept state
 
