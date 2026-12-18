@@ -31,6 +31,36 @@ def _matte(m):
     return bytes(1 - t for t in transparent)
 
 
+def mask_of(m, movie):
+    """Mask ink's mask for cast member m, one byte per pixel of m (1 = opaque), or None.
+
+    The mask is the next cast member. One the picture's size is used as it is (CO's tree bee).
+    One of another size is placed by the two registration points, if it then covers the whole
+    picture (Spelunx's toaster has a mask 3 pixels taller); otherwise it isn't a mask (the CD's
+    rocket blast is followed by a puff of smoke) and the picture is drawn without one."""
+    mk = movie.cast.get(m.id + 1)
+    if mk is None or mk.pixels is None or mk.rect is None or m.rect is None:
+        return None
+    w, h = m.size
+    mw, mh = mk.size
+    if (w, h) == (mw, mh):
+        return mk.pixels
+    (rx, ry), (mrx, mry) = m.reg_offset, mk.reg_offset
+    dx, dy = mrx - rx, mry - ry
+    out = bytearray(w * h)
+    for y in range(h):
+        my = y + dy
+        if not 0 <= my < mh:
+            continue
+        for x in range(w):
+            mx = x + dx
+            if 0 <= mx < mw:
+                out[y * w + x] = mk.pixels[my * mw + mx]
+    if any(p and not o for p, o in zip(m.pixels, out)):
+        return None
+    return bytes(out)
+
+
 class Compositor:
     def __init__(self, movie):
         self.mv = movie
@@ -64,8 +94,7 @@ class Compositor:
                     self._mattes[s.cast] = _matte(m)
                 opaque = self._mattes[s.cast]
             elif ink == 9:
-                mk = self.mv.cast.get(s.cast + 1)
-                opaque = mk.pixels if mk and mk.pixels and mk.size == m.size else None
+                opaque = mask_of(m, self.mv)
             else:
                 opaque = None
             for y in range(sh):

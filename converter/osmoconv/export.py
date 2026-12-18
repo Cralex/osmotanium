@@ -33,11 +33,15 @@ NO_REF = -32768         # a movie frame without a sprite
 DATA_VERSION = osmover.DATA_VERSION
 KIND = {k: i for i, k in enumerate(vmspec.OBJ_KINDS)}
 
+# a line starting a handler: a part script without one is data
+HANDLER_LINE = re.compile(r'^\s*(on|function)\s', re.I | re.M)
+
 # object flags
 F_VISIBLE, F_HILITE, F_AUTOHILITE, F_SHOWNAME, F_ENABLED, F_SHAREDHILITE, F_LOCKTEXT, F_SHOWPICT = (
     1, 2, 4, 8, 16, 32, 64, 128)
 F_READONLY = 256      # stack: on a locked disk (the CD), paint changes are lost on leaving a card
 F_SPARE = 512         # part: a spare slot after its layer's parts, for "Paste Button"
+F_SHAREDTEXT = 1024   # background field: one text on every card (HyperCard 2's sharedText)
 SPARE_PARTS = 40      # spares for a background whose scripts paste buttons
 NFIELDS = 24
 
@@ -281,9 +285,8 @@ def cast_image(m, ink, movie):
         white = rows_from_bits(lambda x, y: opaque[y * w + x] and not px[y * w + x], w, h)
         return Image(w, h, [black, white]), DRAW_OPAQUE
     if ink == 9:                          # mask: next cast member is the mask
-        mk = movie.cast.get(m.id + 1)
-        if mk is not None and mk.pixels is not None and mk.size == m.size:
-            mp = mk.pixels
+        mp = dirrender.mask_of(m, movie)
+        if mp is not None:
             black = rows_from_bits(lambda x, y: px[y * w + x] and mp[y * w + x], w, h)
             white = rows_from_bits(lambda x, y: mp[y * w + x] and not px[y * w + x], w, h)
             return Image(w, h, [black, white]), DRAW_OPAQUE
@@ -340,6 +343,8 @@ def part_flags(p):
         f |= F_ENABLED
         if p.flags & 0x01:
             f |= F_LOCKTEXT
+        if p.flags & 0x08:
+            f |= F_SHAREDTEXT
     return f
 
 
@@ -991,6 +996,14 @@ class Exporter:
         for ch, ph, text in self.bkgd_contents:
             w.ints([ch, ph])
             w.str(text)
+        # scripts that are only text, no handlers: data that scripts read with "the script of"
+        # (Spelunx's plant buttons each hold a "set icon of ..." line that buildPlant runs with do)
+        data_scripts = [(h, o.script.strip()) for h, o in enumerate(self.objs)
+                        if o.kind in ('button', 'field') and o.script.strip() and not HANDLER_LINE.search(o.script)]
+        w.int(len(data_scripts))
+        for h, text in data_scripts:
+            w.int(h)
+            w.str(text.replace('\r', '\n'))
         w.int(len(self.sounds))
         for sh, name, slot in self.sounds:
             w.int(sh)

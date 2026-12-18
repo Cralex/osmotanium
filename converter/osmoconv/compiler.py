@@ -340,6 +340,9 @@ class HandlerCompiler:
         elif t == 'rel':
             which = {'next': vmspec.GO_NEXT, 'prev': vmspec.GO_PREV, 'first': vmspec.GO_FIRST,
                      'last': vmspec.GO_LAST, 'this': vmspec.GO_THIS}[dest[1]]
+            if dest[2] == 'bgcard':
+                which = {'next': vmspec.GO_NEXTBG, 'prev': vmspec.GO_PREVBG, 'first': vmspec.GO_FIRSTBG,
+                         'last': vmspec.GO_LASTBG}[dest[1]]
             self.emit('GO', which)
         elif t in ('back', 'recent', 'forth'):
             self.emit('GO', vmspec.GO_BACK)

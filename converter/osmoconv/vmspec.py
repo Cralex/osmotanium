@@ -55,6 +55,8 @@ OBJ_LAYERS = ['default', 'card', 'bkgd']
 REF_THIS, REF_ID, REF_NAME, REF_ANY, REF_NEXT, REF_PREV = range(6)
 # go destination types
 GO_THIS, GO_CARD, GO_NEXT, GO_PREV, GO_FIRST, GO_LAST, GO_BACK, GO_STACK, GO_HOME = range(9)
+# the next/prev/first/last card of this background
+GO_NEXTBG, GO_PREVBG, GO_FIRSTBG, GO_LASTBG = range(9, 13)
 
 # Built-in commands (CMD). Arguments are popped in order pushed.
 COMMANDS = [
@@ -138,7 +140,8 @@ def ags_header():
     block('KIND', OBJ_KINDS)
     block('LAYER', OBJ_LAYERS)
     block('REF', ['THIS', 'ID', 'NAME', 'ANY', 'NEXT', 'PREV'])
-    block('GO', ['THIS', 'CARD', 'NEXT', 'PREV', 'FIRST', 'LAST', 'BACK', 'STACK', 'HOME'])
+    block('GO', ['THIS', 'CARD', 'NEXT', 'PREV', 'FIRST', 'LAST', 'BACK', 'STACK', 'HOME',
+                 'NEXTBG', 'PREVBG', 'FIRSTBG', 'LASTBG'])
     block('CMD', COMMANDS)
     block('FN', FUNCTIONS)
     block('PROP', PROPERTIES)

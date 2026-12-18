@@ -447,6 +447,9 @@ class StmtParser:
                         break
             while n < len(rest) and (rest[n].text in ops or rest[n - 1].text in ops):
                 n += 1
+            # a chunk names the sound, with no notes: play line it of card field music (Spelunx)
+            if rest and rest[0].kind != 'str' and rest[0].low in ('line', 'item', 'word', 'char', 'character'):
+                n = len(rest)
             snd_toks, after = rest[:n], rest[n:]
         snd = ExprParser(snd_toks).parse_all()
         # notes computed at run time: "play jingle 47 + pitch" plays MIDI note 47 + pitch;
@@ -643,6 +646,12 @@ def parse_destination(toks):
         return ('this',)
     if w[0] in ('back', 'home', 'help', 'recent', 'forth'):
         return (w[0],)
+    if w and w[0] == 'the':
+        toks, w = toks[1:], w[1:]
+    # "the first card of this bg" (Spelunx's tree machine): within the current background
+    if (len(w) == 5 and w[0] in ('next', 'prev', 'previous', 'first', 'last') and w[1] in ('card', 'cd')
+            and w[2] == 'of' and w[3] == 'this' and w[4] in ('bg', 'bkgnd', 'background')):
+        return ('rel', w[0][:4] if w[0].startswith('prev') else w[0], 'bgcard')
     if w[0] in ('next', 'prev', 'previous', 'first', 'last', 'this') and (len(w) == 1 or w[1] in ('card', 'cd', 'bg', 'bkgnd', 'background', 'marked')):
         return ('rel', w[0][:4] if w[0].startswith('prev') else w[0], w[1] if len(w) > 1 else 'card')
     if w[0] in ('stack',):

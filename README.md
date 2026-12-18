@@ -185,6 +185,9 @@ comes from the game's scripts or artwork, not from the port:
 - **Ship Chip Lander's attract mode always shows the rocket** (CD arcade machine). The game
   itself flies the ship of the chip in the socket, but the demo between games is a recorded
   animation of the rocket, the first chip's ship.
+- **Stepping back to the seed machine can play two transitions** (Spelunx, Arwen). The views
+  either side return to the card you left from. If that was the machine's own card while a
+  plant grows, the machine's background then dissolves on to the card showing the plant.
 
 ## Fonts
 
