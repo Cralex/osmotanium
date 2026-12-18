@@ -69,6 +69,16 @@ Movies come from movie files, named as the file, and from stacks: Spelunx keeps 
 the `Spelunx` stack's resources, each numbered by its score's resource id, and plays them with
 `playMovie name, movieResource, id`. The converter names those `#<id>`.
 
+## Picture windows
+
+HyperCard 2's `picture` command opens a PICT resource in a window over the card (Spelunx's
+toaster-card viewer, ocean and building views, puppets and planets). The converter writes each
+PICT with its name. The player draws open windows over the card with a one-pixel frame,
+showing the picture from the window's scroll; `rect`, `loc` and `scroll` of `window <name>`
+work, as do `show`, `hide` and `close window`, `there is a window` and `the windows`. Window
+rects are taken as card coordinates: the compact Macs Spelunx targets showed the card window
+at the screen's top-left. A click in a window sends `mouseDownInPicture name, loc`.
+
 ## Add-on commands (XCMDs)
 
 Cyan's add-on commands are native 68000 code, so each one the game needs is reimplemented in
