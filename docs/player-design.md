@@ -36,7 +36,9 @@ generates the player's AGS header, so the converter and player can't drift apart
 * Variables are resolved at compile time: locals (including parameters and `it`) are frame
   slots; globals are numbered game-wide by name.
 * Messages follow HyperCard's path: button or field → card → background → stack → player
-  built-ins. Handlers are looked up by (object, message number).
+  built-ins. Handlers are looked up by (object, message number). A handler called from
+  another starts at `me` but keeps `the target` (only `send ... to` changes it).
+* `repeat with` leaves its variable at the last value the loop ran with, as HyperCard does.
 * Blocking commands (`wait`, `play` followed by `wait until the sound is "done"`,
   `playMovie`, visual effects) run AGS `Wait()` loops, so rendering and audio continue.
 * Values are strings; whole numbers are worked out exactly as ints, the rest as AGS floats
@@ -93,7 +95,9 @@ sends `mouseDownInPicture name, loc`. A change to a window redraws only its area
 `xMap h, v` opens the cave map (PICT "Map") the same way, as a HyperCard palette: a title bar
 to drag it by (sending `moveMap`), a close box, and a `room` property that inverts a 6-pixel dot
 at a point of the map. The converter draws pictures of either PICT version: bitmaps, 1-bit
-PixMaps, rectangles, ovals, lines, and text in Apple's bitmap fonts.
+PixMaps, rectangles, ovals, lines, and text in Apple's bitmap fonts. A picture made only of
+shapes and text also keeps them, and `xZoom` draws those at its scale, as QuickDraw draws a
+picture stretched.
 
 ## Add-on commands (XCMDs)
 
