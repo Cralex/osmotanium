@@ -19,3 +19,4 @@ import void Osmo_GoTo(String stack_name, int card_id);   // jump to a card (test
 import void Osmo_Bookmark();                             // screenshot + location in the log
 import void Osmo_Key(int ch, bool cmdkey);                // a typed key (command: Ctrl, as Mac Command)
 import bool Osmo_Typing();                               // the current card takes typing
+import String Osmo_XToaster(int speed);     // Spelunx's xToaster game (internal)
