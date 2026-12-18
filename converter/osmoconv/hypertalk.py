@@ -1065,6 +1065,11 @@ class ExprParser:
             self.take()
             kind = OBJECTS[self.take().low]
             return ('obj', kind, None, ('rel', w[:4]))
+        if w in ('card', 'cd') and self.peekw(1) == 'window':
+            # the card window: the player's is the screen's top-left 512x342
+            self.take()
+            self.take()
+            return ('win', ('lit', 'card window'))
         if w == 'window' and self.peekw(1) is not None and ordinal is None:
             # a picture window by name: window "ocean-M", window (N_PLANET & "-" & DEPTH)
             self.take()

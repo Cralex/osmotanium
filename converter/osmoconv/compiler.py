@@ -683,7 +683,7 @@ class HandlerCompiler:
             self.unsupported(f'property {name}')
             self.pushc('')
             return
-        if obj[0] in ('obj',):
+        if obj[0] in ('obj', 'win'):
             self.objref(obj)
         else:
             # "the name of x" where x holds an object description: resolve at run time
