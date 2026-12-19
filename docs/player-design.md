@@ -59,6 +59,23 @@ generates the player's AGS header, so the converter and player can't drift apart
   arrays. What HyperCard would have written back to the stacks is kept between sessions (see
   below); globals aren't, as in HyperCard.
 
+## Typing and new cards
+
+HyperCard's browse tool types into an unlocked field. In the Spelunx editions a click in one
+puts the insertion point there (no mouse messages go to it; `openField`, and `closeField` or
+`exitField` when another click closes it). Keys go to the field as `keyDown` (Return as
+`returnInField`) and are typed when the path doesn't handle them; `type`, `select [after |
+before] text of` a field, `the selectedLoc` (the insertion point's left and the bottom of its
+line) and `the selectedText` work on it. That is all the notebook (Nemo) needs: its pages' keyDown
+handlers move the last word over, or refuse a letter, when the insertion point runs off the
+page. Cosmic Osmo's unlocked fields are filled by its scripts, so it doesn't type into them.
+
+`doMenu "New Card"` adds a card after the current one. The converter leaves 50 blank cards
+(F_SPARE) of each background whose scripts make cards after the stack's own, outside the stack's
+card count, with ids after the stack's; a new card is the next of them. The kept state lists
+the new cards with the card each follows. When none is left the script stays on its card, as
+when HyperCard couldn't add one (a full disk).
+
 ## Rendering
 
 A background field with HyperCard 2's shared text shows one text on every card; others keep

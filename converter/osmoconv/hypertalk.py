@@ -518,9 +518,14 @@ class StmtParser:
         return ('visible', ObjectParser(self.toks[1:]).parse_all(), True)
 
     def cmd_lock(self):
+        # HyperCard 2's "lock messages" is "set lockMessages to true"
+        if 'messages' in self.w:
+            return ('set', 'lockmessages', None, ('lit', 'true'))
         return ('lockscreen', True) if 'screen' in self.w else ('nop',)
 
     def cmd_unlock(self):
+        if 'messages' in self.w:
+            return ('set', 'lockmessages', None, ('lit', 'false'))
         if 'screen' not in self.w:
             return ('nop',)
         effect = ''

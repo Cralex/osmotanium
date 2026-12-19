@@ -95,7 +95,8 @@ the Mac's menus, the Finder or the keyboard:
 - **Ctrl-Q: quit**, standing in for the Mac's Command-Q on every platform (on a Mac, Command-Q
   quits ScummVM itself). The CD shows its end credits first; their Quit button leaves the game.
 - **Typing:** on the typewriters, the keyboard types, as on the Mac (clicking the keys works too).
-  There, H, A and B type letters instead of their shortcuts.
+  In Spelunx, click on a page of the notebook (Nemo's bookshelf) to write in it; the arrow keys
+  move the insertion point. While you type, H, A and B type letters instead of their shortcuts.
 - **Ctrl-N: start over.** Forgets everything the game has kept (see below), after asking. The
   game then quits; it starts afresh the next time you play.
 - **B or F12: bookmark** for bug reports: saves a screenshot to the save folder (and, in the `player-` builds, notes the location in the log).
@@ -118,10 +119,10 @@ you quit with Ctrl-Q):
   the easel painting, the arcades' high scores, the radio stations, the TV tapes and so on.
   The other stacks ran from the disc, which can't be written to.
 
-What's kept: buttons and fields (where they are, shown or hidden, their icons and text) and
-paintings. Variables aren't, as in HyperCard. The files are `osmo-cd.state` or
-`osmo-floppy.state`, plus one file per painting, written only when something changed; Ctrl-N
-deletes them.
+What's kept: buttons and fields (where they are, shown or hidden, their icons and text),
+paintings, and the pages Spelunx's notebook adds as you fill it. Variables aren't, as in
+HyperCard. The files are `osmo-cd.state` or `osmo-floppy.state`, plus one file per painting,
+written only when something changed; Ctrl-N deletes them.
 
 Your progress carries over to new versions of Osmotanium: a new player, or a new conversion of
 the same disk, picks up the kept state.
