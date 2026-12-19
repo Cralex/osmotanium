@@ -129,11 +129,102 @@ def _check_format(raw):
                          'made with Disk Copy 4.2 or as a plain disk image')
 
 
+def _finder_info_mac(path):
+    """A file's type and creator from its Finder info on macOS (com.apple.FinderInfo), or None."""
+    import ctypes
+    import ctypes.util
+    try:
+        libc = ctypes.CDLL(ctypes.util.find_library('c'))
+        buf = ctypes.create_string_buffer(32)
+        n = libc.getxattr(path.encode('utf-8'), b'com.apple.FinderInfo', buf, 32, 0, 0)
+        if n >= 8:
+            return buf.raw[0:4], buf.raw[4:8]
+    except Exception:
+        pass
+    return None
+
+
+def _apple_double(path):
+    """(resource fork, type, creator) from an AppleDouble file ("._name"), else (b'', None, None)."""
+    try:
+        with open(path, 'rb') as f:
+            raw = f.read()
+    except OSError:
+        return b'', None, None
+    if raw[:4] not in (b'\x00\x05\x16\x07', b'\x00\x05\x16\x00'):
+        return b'', None, None
+    n = int.from_bytes(raw[24:26], 'big')
+    fork, ftype, creator = b'', None, None
+    for i in range(n):
+        eid, off, ln = struct.unpack('>III', raw[26 + 12 * i:38 + 12 * i])
+        if eid == 2:
+            fork = raw[off:off + ln]
+        elif eid == 9 and ln >= 8:
+            ftype, creator = raw[off:off + 4], raw[off + 4:off + 8]
+    return fork, ftype, creator
+
+
+def read_folder(root):
+    """MacFiles for a folder of Mac files unpacked from an archive (Spelunx 2.01 came as a
+    StuffIt archive): resource forks kept by macOS or as AppleDouble "._" files beside them."""
+    import os
+    files = []
+    for dirpath, dirs, names in os.walk(root):
+        dirs.sort()
+        for n in sorted(names):
+            if n.startswith('._') or n in ('.DS_Store', 'Icon\r', 'Icon') or n.startswith('.'):
+                continue
+            full = os.path.join(dirpath, n)
+            with open(full, 'rb') as f:
+                data = f.read()
+            fork, ftype, creator = _apple_double(os.path.join(dirpath, '._' + n))
+            if not fork:
+                try:
+                    with open(os.path.join(full, '..namedfork', 'rsrc'), 'rb') as f:
+                        fork = f.read()
+                except OSError:
+                    pass
+            if ftype is None:
+                fi = _finder_info_mac(full)
+                if fi:
+                    ftype, creator = fi
+            rel = os.path.relpath(full, root).split(os.sep)
+            files.append(MacFile(tuple(rel), ftype or b'????', creator or b'????', data, fork))
+    return files
+
+
+def _unstuff(sit_path):
+    """Unpack a StuffIt archive with unar (The Unarchiver's command line) into a temporary
+    folder and return its MacFiles; ValueError if unar isn't installed."""
+    import shutil
+    import subprocess
+    import sys
+    import tempfile
+    unar = shutil.which('unar')
+    if unar is None:
+        raise ValueError('this is a StuffIt archive: unpack it first (The Unarchiver, unar or '
+                         'StuffIt Expander), then give the converter the unpacked folder')
+    tmp = tempfile.mkdtemp(prefix='osmoconv-')
+    try:
+        forks = 'fork' if sys.platform == 'darwin' else 'visible'
+        subprocess.run([unar, '-q', '-forks', forks, '-o', tmp, sit_path], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return read_folder(tmp)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def read_volume(image_path):
     """Return a list of MacFile for every file on the HFS volume in image_path (a raw volume,
-    a CD image with an Apple partition map, or a Disk Copy 4.2 image)."""
+    a CD image with an Apple partition map, or a Disk Copy 4.2 image), in a folder of unpacked
+    Mac files, or in a StuffIt archive (unpacked with unar when it's installed)."""
+    import os
+    if os.path.isdir(image_path):
+        return read_folder(image_path)
     with open(image_path, 'rb') as f:
         raw = f.read()
+    if raw[:4] == b'SIT!' and raw[10:14] == b'rLau':
+        return _unstuff(image_path)
     _check_format(raw)
     raw = _macbinary(raw) or raw
     _check_format(raw)
