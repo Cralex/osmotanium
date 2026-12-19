@@ -1060,6 +1060,14 @@ class Exporter:
             w.ints([ch, ph])
             w.str(text)
             w.str(runs)
+        # (data 13) the game's text files, by name: Spelunx's "Builder Key", the Cave Builder
+        # lock's letters, which the player shows on H at the lock
+        notes = [(f.name, f.data.decode('mac_roman').replace('\r', '\n'))
+                 for f in self.files if f.type in (b'TEXT', b'ttro') and f.data]
+        w.int(len(notes))
+        for name, text in notes:
+            w.str(name)
+            w.str(text)
         with open(os.path.join(out_dir, 'osmo.dat'), 'wb') as f:
             f.write(w.buf)
         with open(os.path.join(out_dir, 'osmoimg.dat'), 'wb') as f:

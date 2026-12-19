@@ -87,6 +87,8 @@ the Mac's menus, the Finder or the keyboard:
   installer's welcome dialog or as a separate file on the CD. Its Quit button returns you to
   where you were (on the 1991 CD, which has no Quit, its Home and "Play Cosmic Osmo CD"
   buttons do).
+- **H at the Cave Builder's lock** (Spelunx). Shows Cyan's *Builder Key*, the sheet that came on
+  the game's disk pairing each letter with its picture (see [The Cave Builder's lock](#the-cave-builders-lock)).
 - **A: about.** The game's own "About Cosmic Osmo…" box (version and copyright), which it put in
   the Mac's Apple menu. The 1991 CD has none (it ran inside HyperCard, without menus of its
   own), so there A does nothing.
@@ -191,6 +193,24 @@ comes from the game's scripts or artwork, not from the port:
 - **The gas display jumps back when you touch the voltage slider** (Spelunx, Nemo). The arrows
   only choose a gas; the button at the display's left pumps it into the tube. Until then the
   slider turns the display back to the gas already in the tube.
+
+## The Cave Builder's lock
+
+Spelunx's Cave Builder is on the elevator's middle floor: drag the elevator's lever halfway down
+and let go (the up and down buttons only go to the top and bottom). Its door is locked with three
+random pictures. Set each letter below to the picture's letter, then press the button at the top
+left. The pairs aren't the pictures' first letters; Cyan shipped them as a text file on the disk,
+*Builder Key*, which H shows at the lock:
+
+| | | | |
+|---|---|---|---|
+| A Lightbulb | H Lizard | O Telephone | V Lock |
+| B Ball | I Moon | P Planet | W TV |
+| C Train | J Alien (Osmo?) | Q Tiger | X Smiley |
+| D Heart | K Teapot | R Ant | Y Cherry |
+| E Flower | L Bee | S Sun | Z Umbrella |
+| F Fish | M Pig | T Music note | |
+| G Cave | N House | U Clown | |
 
 ## What the port can't do
 
