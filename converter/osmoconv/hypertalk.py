@@ -588,6 +588,24 @@ class StmtParser:
         w = self.w
         if len(w) > 1 and (w[1] == 'me' or any(k in w[1:4] for k in ('button', 'btn'))):
             return ('selectpart', ObjectParser(self.toks[1:]).parse_all())
+        # text: "select after text of bg field right" (the notebook's pages), "select empty";
+        # a chunk ("select line 2 of field x") isn't supported
+        if len(w) == 2 and w[1] == 'empty':
+            return ('selecttext', 'empty', None)
+        i = 1
+        mode = 'all'
+        if len(w) > i and w[i] in ('after', 'before'):
+            mode = w[i]
+            i += 1
+        if len(w) > i + 1 and w[i] == 'text' and w[i + 1] == 'of':
+            i += 2
+        if len(w) > i:
+            try:
+                e = ObjectParser(self.toks[i:]).parse_all()
+            except ParseError:
+                e = None
+            if e is not None and e[0] == 'obj':
+                return ('selecttext', mode, e)
         return ('nop',)
 
     def cmd_type(self):

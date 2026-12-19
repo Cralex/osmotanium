@@ -89,6 +89,7 @@ COMMANDS = [
     'startusing',    # (stack name) add a stack's script to the message path
     'stopusing',     # (stack name)
     'select',        # (objref)  select a part, for doMenu "Copy Button" / "Clear Button"
+    'selecttext',    # (objref, mode)  put the insertion point in a field: after, before, all; empty
 ]
 
 # Built-in functions (CALLB) and global properties (GETPROP on "").
@@ -100,6 +101,7 @@ FUNCTIONS = [
     'there', 'isa', 'tool', 'version', 'number', 'target', 'systemversion',
     'heapspace', 'shorttarget', 'convertdate', 'longversion',
     'sin', 'cos', 'tan', 'atan', 'exp', 'ln', 'msgtext', 'abbrevdate', 'longdate',
+    'selectedloc', 'selectedtext',
 ]
 
 # Object and global properties (GETPROP/SETPROP).

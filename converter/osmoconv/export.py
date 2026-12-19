@@ -40,9 +40,11 @@ HANDLER_LINE = re.compile(r'^\s*(on|function)\s', re.I | re.M)
 F_VISIBLE, F_HILITE, F_AUTOHILITE, F_SHOWNAME, F_ENABLED, F_SHAREDHILITE, F_LOCKTEXT, F_SHOWPICT = (
     1, 2, 4, 8, 16, 32, 64, 128)
 F_READONLY = 256      # stack: on a locked disk (the CD), paint changes are lost on leaving a card
-F_SPARE = 512         # part: a spare slot after its layer's parts, for "Paste Button"
+F_SPARE = 512         # part: a spare slot after its layer's parts, for "Paste Button";
+                      # card: a blank card after the stack's cards, for "New Card"
 F_SHAREDTEXT = 1024   # background field: one text on every card (HyperCard 2's sharedText)
 SPARE_PARTS = 40      # spares for a background whose scripts paste buttons
+SPARE_CARDS = 50      # blank cards for a background whose scripts make new cards (the notebook)
 NFIELDS = 24
 
 
@@ -404,6 +406,7 @@ class Obj:
     parts: list = field(default_factory=list)
     spares: list = field(default_factory=list)   # after the parts, outside their count
     cards: list = field(default_factory=list)
+    spare_cards: list = field(default_factory=list)   # after the cards, outside their count
     handlers: list = field(default_factory=list)
 
 
@@ -591,6 +594,23 @@ class Exporter:
                             self.bkgd_contents.append((ch, ph, text))
                             if pid in c.runs:
                                 self.text_runs.append((ch, ph, text, self.runs_str(st, c.runs[pid])))
+        # Scripts that make cards with doMenu "New Card" (Spelunx's notebook, a blank page
+        # spread when you turn past the last one with writing on it): the player takes these
+        # blank cards of that background in turn. HyperCard numbers cards and backgrounds from
+        # one series; these take ids after the stack's.
+        next_id = max(list(st.cards) + list(st.bkgds) + [0]) + 1
+        for bid, b in st.bkgds.items():
+            cards_of_b = [c for c in st.cards.values() if c.bkgd_id == bid]
+            scripts = [b.script] + [q.script for q in b.parts] + [c.script for c in cards_of_b] + \
+                [q.script for c in cards_of_b for q in c.parts]
+            if not any(re.search(r'domenu\s+"new card"', t.lower()) for t in scripts):
+                continue
+            for _ in range(SPARE_CARDS):
+                ch = self.new(Obj('card', owner=bkgd_handles[bid], stack=sh, id=next_id,
+                                  where=f'{f.name} card {next_id} (new card)', link=bkgd_handles[bid],
+                                  flags=F_VISIBLE | F_ENABLED | F_SHOWPICT | F_SPARE))
+                stack_obj.spare_cards.append(ch)
+                next_id += 1
         # stack-level resources (icons, sounds) belong to this stack
         self.add_rsrc(f.rsrc, sh)
 
@@ -1096,7 +1116,7 @@ class Exporter:
             pstart = len(part_table)
             part_table.extend(o.parts + o.spares)
             cstart = len(card_table)
-            card_table.extend(o.cards)
+            card_table.extend(o.cards + o.spare_cards)
             fields = [KIND[o.kind], o.owner, o.stack, o.id, o.number, o.hfirst, o.hcount,
                       *o.rect, o.flags, o.style, o.icon, *o.text, o.image, o.link,
                       pstart, len(o.parts), cstart, len(o.cards)]

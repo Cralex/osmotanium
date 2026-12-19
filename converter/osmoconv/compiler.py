@@ -27,6 +27,7 @@ THE_FUNCTION_NAMES = {'ticks': 'ticks', 'tick': 'ticks', 'seconds': 'seconds', '
                       'abbr date': 'date', 'short time': 'time', 'long time': 'time',
                       'target': 'target', 'short target': 'shorttarget', 'long target': 'target',
                       'systemversion': 'systemversion', 'heapspace': 'heapspace',
+                      'selectedloc': 'selectedloc', 'selectedtext': 'selectedtext',
                       'stackspace': 'heapspace', 'diskspace': 'heapspace', 'freesize': 'heapspace'}
 
 
@@ -457,6 +458,15 @@ class HandlerCompiler:
         _, obj, flag = s
         self.objref(obj)
         self.emit('CMD', CMD_INDEX['show' if flag else 'hide'], 1)
+
+    def s_selecttext(self, s):
+        _, mode, obj = s
+        if obj is None:
+            self.pushc('')
+        else:
+            self.objref(obj)
+        self.pushc(mode)
+        self.emit('CMD', CMD_INDEX['selecttext'], 2)
 
     def s_selectpart(self, s):
         self.objref(s[1])
