@@ -337,7 +337,7 @@ class StmtParser:
         # anything else is a message send: name [arg, arg...]
         if self.toks[0].kind != 'word':
             raise ParseError('not a command')
-        args = ExprParser(self.toks[1:]).parse_list() if len(self.toks) > 1 else []
+        args = ExprParser(self.toks[1:]).parse_list(allow_empty=True) if len(self.toks) > 1 else []
         return ('send', cmd, args)
 
     def cmd_global(self):
@@ -768,11 +768,17 @@ class ExprParser:
             raise ParseError(f'unexpected {self.peek().text!r}')
         return e
 
-    def parse_list(self):
-        out = [self.expr(0)]
+    def parse_list(self, allow_empty=False):
+        # allow_empty: a message's parameters may be left out ("htVisual "wipe left",,,1,16"),
+        # each passing empty, as HyperCard does
+        def item():
+            if allow_empty and (self.pos >= len(self.toks) or self.peekw() == ','):
+                return ('lit', '')
+            return self.expr(0)
+        out = [item()]
         while self.peekw() == ',':
             self.take()
-            out.append(self.expr(0))
+            out.append(item())
         if self.pos != len(self.toks):
             raise ParseError(f'unexpected {self.peek().text!r}')
         return out
