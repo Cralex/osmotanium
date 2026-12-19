@@ -188,6 +188,9 @@ comes from the game's scripts or artwork, not from the port:
 - **Stepping back to the seed machine can play two transitions** (Spelunx, Arwen). The views
   either side return to the card you left from. If that was the machine's own card while a
   plant grows, the machine's background then dissolves on to the card showing the plant.
+- **The gas display jumps back when you touch the voltage slider** (Spelunx, Nemo). The arrows
+  only choose a gas; the button at the display's left pumps it into the tube. Until then the
+  slider turns the display back to the gas already in the tube.
 
 ## Fonts
 
