@@ -446,6 +446,12 @@ class StmtParser:
                     if depth == 0:
                         break
             while n < len(rest) and (rest[n].text in ops or rest[n - 1].text in ops):
+                # a chunk after an operator is the rest of the name: play cPage & any item of
+                # "1,2" (Spelunx's book; it played "cpageany")
+                if rest[n - 1].text in ops and rest[n].kind != 'str' and rest[n].low in (
+                        'any', 'first', 'last', 'middle', 'line', 'item', 'word', 'char', 'character'):
+                    n = len(rest)
+                    break
                 n += 1
             # a chunk names the sound, with no notes: play line it of card field music (Spelunx)
             if rest and rest[0].kind != 'str' and rest[0].low in ('line', 'item', 'word', 'char', 'character'):

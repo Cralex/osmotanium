@@ -99,7 +99,7 @@ FUNCTIONS = [
     'offset', 'max', 'min', 'average', 'sum', 'paramcount', 'param', 'params', 'screenrect',
     'there', 'isa', 'tool', 'version', 'number', 'target', 'systemversion',
     'heapspace', 'shorttarget', 'convertdate', 'longversion',
-    'sin', 'cos', 'tan', 'atan', 'exp', 'ln', 'msgtext',
+    'sin', 'cos', 'tan', 'atan', 'exp', 'ln', 'msgtext', 'abbrevdate', 'longdate',
 ]
 
 # Object and global properties (GETPROP/SETPROP).
