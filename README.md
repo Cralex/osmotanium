@@ -192,6 +192,12 @@ comes from the game's scripts or artwork, not from the port:
   only choose a gas; the button at the display's left pumps it into the tube. Until then the
   slider turns the display back to the gas already in the tube.
 
+## What the port can't do
+
+- **The puppets don't talk along with you** (Spelunx, Tumnus). On a Mac with a microphone,
+  their mouths move with the sound level it picks up. ScummVM offers no microphone input,
+  so the puppets move only when you work their strings.
+
 ## Fonts
 
 Text in the game's own fonts (Osmo's face, signs, slides) is drawn from the game's data. Text
