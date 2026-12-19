@@ -688,6 +688,13 @@ class Exporter:
                 if dec is not None:
                     cw, ch, crows = dec
                     self.cicns.append((sh, r.id, self.images.add(color_image(cw, ch, crows, white_clear=False, exact=True))))
+            # colour cursors, for deCurse: searched before any CURS, by id from every stack
+            for r in sorted(res.get('crsr', {}).values(), key=lambda r: r.id):
+                dec = macpict.decode_crsr(r.data)
+                if dec is not None:
+                    crows, hx, hy = dec
+                    img = self.images.add(color_image(16, 16, crows, white_clear=False, exact=True))
+                    self.cursors.insert(0, (-1, r.id, r.name, img, hx, hy))
         for r in res.get('ICON', {}).values():
             if len(r.data) >= 128:
                 self.icons.append((sh, r.id, r.name, self.images.add(icon_image(r.data))))

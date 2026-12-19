@@ -407,6 +407,48 @@ def decode_cicn(data):
         return None
 
 
+def decode_crsr(data):
+    """A colour cursor ('crsr') -> (rows of (r, g, b) or None where its mask is clear, hotspot
+    x, y), or None. Layout: type, offsets of the PixMap and of the pixels, the expanded data's
+    fields (10 bytes), the 1-bit picture and mask (32 each), the hotspot (v, h); the PixMap's
+    table field is the colour table's offset."""
+    try:
+        map_at, data_at = struct.unpack('>II', data[2:10])
+        mask = data[52:84]
+        hv, hh = struct.unpack('>hh', data[84:88])
+        pm = data[map_at:map_at + 50]
+        prb = struct.unpack('>H', pm[4:6])[0] & 0x3FFF
+        t, l, b, r = struct.unpack('>hhhh', pm[6:14])
+        pixel_size = struct.unpack('>H', pm[32:34])[0]
+        ct_at = struct.unpack('>I', pm[42:46])[0]
+        w, h = r - l, b - t
+        if w != 16 or h != 16 or pixel_size not in (1, 2, 4, 8):
+            return None
+        flags, n = struct.unpack('>HH', data[ct_at + 4:ct_at + 8])
+        clut = {}
+        q = ct_at + 8
+        for i in range(n + 1):
+            val, cr, cg, cb = struct.unpack('>HHHH', data[q:q + 8])
+            clut[i if flags & 0x8000 else val] = _rgb16(cr, cg, cb)
+            q += 8
+        pix = data[data_at:data_at + prb * h]
+        per = 8 // pixel_size
+        rows = []
+        for y in range(h):
+            row = []
+            for x in range(w):
+                if not (mask[y * 2 + (x >> 3)] >> (7 - (x & 7))) & 1:
+                    row.append(None)
+                    continue
+                byte = pix[y * prb + x // per]
+                v = (byte >> (8 - pixel_size * (x % per + 1))) & ((1 << pixel_size) - 1)
+                row.append(clut.get(v, BLACK))
+            rows.append(row)
+        return rows, hh, hv
+    except (struct.error, IndexError):
+        return None
+
+
 def _mac_palette():
     """The Mac's standard 256-colour table (clut 8): the 6x6x6 cube from white down, ramps of
     red, green, blue and grey without the cube's steps, then black."""
