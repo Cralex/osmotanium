@@ -92,7 +92,7 @@ class Image:
     bmp: bytes = b''   # a colour image (data 14): a 24-bit BMP, magenta transparent
 
 
-def color_image(w, h, rows, white_clear=True):
+def color_image(w, h, rows, white_clear=True, exact=False):
     """A colour Image: rows of (r, g, b), or None for transparent. White is transparent too when
     white_clear (QuickDraw's transparent mode; drawn opaque, the player fills white first)."""
     pad = (4 - (w * 3) % 4) % 4
@@ -108,7 +108,31 @@ def color_image(w, h, rows, white_clear=True):
         body += b'\x00' * pad
     head = b'BM' + struct.pack('<IHHI', 54 + len(body), 0, 0, 54)
     info = struct.pack('<IiiHHIIiiII', 40, w, h, 1, 24, 0, len(body), 2835, 2835, 0, 0)
-    return Image(w, h, [], bytes(head + info + body))
+    img = Image(w, h, [], bytes(head + info + body))
+    img.exact = exact
+    return img
+
+
+def cast_color_image(m, ink, movie):
+    """A colour cast member as drawn with ink: an exact colour Image (drawn as stored), the
+    pixels ink leaves clear None. Copy: none; matte: the white reachable from the edges; mask:
+    outside the next member's mask; transparent and the others: all white."""
+    w, h = m.size
+    pal = m.palette
+    px = m.cpixels
+    clear = [False] * (w * h)
+    if ink in (0, 4):
+        pass
+    elif ink == 8:
+        opaque = dirrender._matte(m)
+        clear = [not o for o in opaque]
+    elif ink == 9 and dirrender.mask_of(m, movie) is not None:
+        mp = dirrender.mask_of(m, movie)
+        clear = [not v for v in mp]
+    else:
+        clear = [pal[px[i]] == (255, 255, 255) for i in range(w * h)]
+    rows = [[None if clear[y * w + x] else pal[px[y * w + x]] for x in range(w)] for y in range(h)]
+    return color_image(w, h, rows, white_clear=False, exact=True)
 
 
 class ImageStore:
@@ -117,7 +141,7 @@ class ImageStore:
         self.dedupe = {}
 
     def add(self, img):
-        key = (img.w, img.h, tuple(tuple(s) for s in img.sets), img.bmp)
+        key = (img.w, img.h, tuple(tuple(s) for s in img.sets), img.bmp, getattr(img, 'exact', False))
         if key in self.dedupe:
             return self.dedupe[key]
         self.images.append(img)
@@ -132,7 +156,7 @@ class ImageStore:
             offsets.append(len(body.buf))
             if img.bmp:
                 # a colour image: its BMP is colour/c<n>.bmp beside the game (see write_colour)
-                body.ints([img.w, img.h, -1, ncolor])
+                body.ints([img.w, img.h, -2 if getattr(img, 'exact', False) else -1, ncolor])
                 ncolor += 1
                 continue
             body.ints([img.w, img.h, len(img.sets)])
@@ -961,8 +985,11 @@ class Exporter:
                     continue
                 key = (sp.cast, sp.ink)
                 if key not in variants:
-                    img, mode = cast_image(m, sp.ink, mv)
-                    variants[key] = (self.images.add(img), mode)
+                    if m.cpixels is not None and self.ed.id == 'spelunx2':
+                        variants[key] = (self.images.add(cast_color_image(m, sp.ink, mv)), DRAW_OPAQUE)
+                    else:
+                        img, mode = cast_image(m, sp.ink, mv)
+                        variants[key] = (self.images.add(img), mode)
                 idx, mode = variants[key]
                 l, t, r, b = comp.sprite_rect(sp, m)
                 sprites.append((idx, l, t, r - l, b - t, mode))

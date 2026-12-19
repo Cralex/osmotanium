@@ -10,6 +10,9 @@ def _matte(m):
     """Opacity mask for matte ink: white pixels reachable from the border are transparent."""
     w, h = m.size
     px = m.pixels
+    if m.cpixels is not None:
+        # a colour member: only true white lets the matte through
+        px = bytes(0 if m.palette[i] == (255, 255, 255) else 1 for i in m.cpixels)
     transparent = bytearray(w * h)
     q = deque()
     for x in range(w):

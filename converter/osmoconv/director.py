@@ -30,6 +30,8 @@ class CastMember:
     reg: tuple = None               # bitmap: registration point (x, y) in canvas space
     pixels: bytes = None            # bitmap: 1 byte per pixel, 1 = black
     name: str = ''
+    cpixels: bytes = None           # an 8-bit bitmap: 1 byte per pixel, a palette index
+    palette: list = None            # its palette: index -> (r, g, b)
 
     @property
     def size(self):
@@ -150,6 +152,13 @@ def _parse_cast(mv, data, start, end, offset, res):
             bitd = res.get('BITD', {}).get(cid + offset)
             if bitd is not None and bpp == 1:
                 m.pixels = _decode_bitd(bitd.data, ir - il, ib - it)
+            elif bitd is not None and bpp == 8:
+                # a colour member (Spelunx 2.01's movies): palette indices, in the Mac's standard
+                # palette; pixels keeps it in black and white for what works on those
+                from .pict import _mac_palette, _dark
+                m.palette = _mac_palette()
+                m.cpixels = _decode_bitd8(bitd.data, ir - il, ib - it)
+                m.pixels = bytes(int(_dark(*(c * 257 for c in m.palette[i]))) for i in m.cpixels)
         elif ctype == 'sound':
             snd = res.get('snd ', {}).get(cid + offset)
             if snd is not None:
@@ -213,6 +222,33 @@ def _decode_bitd(data, w, h):
         row = raw[y * pitch:(y + 1) * pitch]
         for x in range(w):
             px[y * w + x] = (row[x >> 3] >> (7 - (x & 7))) & 1
+    return bytes(px)
+
+
+def _decode_bitd8(data, w, h):
+    """An 8-bit BITD: rows of w bytes (padded to even), compressed as the 1-bit ones."""
+    pitch = w + (w & 1)
+    need = pitch * h
+    if len(data) == need:
+        raw = data
+    else:
+        out = bytearray()
+        i = 0
+        while i < len(data) and len(out) < need:
+            c = data[i]
+            i += 1
+            if c & 0x80:
+                if i >= len(data):
+                    break
+                out += bytes([data[i]]) * ((c ^ 0xFF) + 2)
+                i += 1
+            else:
+                out += data[i:i + c + 1]
+                i += c + 1
+        raw = bytes(out[:need]).ljust(need, b'\0')
+    px = bytearray(w * h)
+    for y in range(h):
+        px[y * w:(y + 1) * w] = raw[y * pitch:y * pitch + w]
     return bytes(px)
 
 
