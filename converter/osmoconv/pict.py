@@ -352,7 +352,9 @@ def _decode(data, fonts, ops, canvas_class):
             ops.append(('bitmap',))
             if q is None:
                 return None
-            p = q
+            # what follows is for Macs without QuickTime ("QuickTime and a ... decompressor
+            # are needed to see this picture"): QuickTime draws only the image
+            break
         elif op in (0x90, 0x98, 0x91, 0x99, 0x9A, 0x9B):  # bits: rect / packed / with region / direct
             q = _bits(data, p, cv, op)
             ops.append(('bitmap',))
@@ -413,10 +415,10 @@ def _smc(data, w, h, pal):
                 if b < total:
                     blocks[b] = src
                     b += 1
-        elif kind == 0x40:                               # repeat the previous two blocks
+        elif kind == 0x40:                               # repeat the previous two blocks, n times
             a = blocks[b - 2] if b > 1 else white
             c = blocks[b - 1] if b > 0 else white
-            for k in range(n):
+            for k in range(2 * n):
                 if b < total:
                     blocks[b] = a if k % 2 == 0 else c
                     b += 1
