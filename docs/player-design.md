@@ -110,6 +110,25 @@ telescope's `xZoom` and the cave map's `xMap`, and MacroMind's `PlayMovie`, `Cli
 `GetFrameMovie`. An add-on that draws on the screen draws over the card as shown; the next
 full redraw (a card change, `unlock screen`) clears it, as HyperCard's did. Startup checks (`xWindowFrame`, `xVirtual`, `xDepth`, `SetMode`...) are no-ops.
 
+## Colour (Spelunx 2.01, HyperTint)
+
+Spelunx 2.01 colours HyperCard's black-and-white cards with Symplex Systems' HyperTint. Its
+colour pictures form a layer over the card whose white shows the card through (`htLock bw`
+turns that round: the card's black over the colour). `htChangePict` replaces the layer,
+`htAddPict` draws a picture (or a colour icon, or part of TempBuf1, an offscreen copy) into it
+or into TempBuf1; a part running off its picture keeps its scale, and `noerase` leaves what the
+rest of the rectangle showed. `htLock true` holds the screen; `htLock false`/`forcefalse`
+shows it through the effects `htVisual` queued. From HTVisual's code, its arguments are effect,
+colour, rectangle, speed (0-300, 2 by default) and increment (pixels a step, 32 by default):
+a wipe, scroll or pan across a rectangle takes its width / increment steps of speed ticks. The
+tdfBlend fades' timing is in HyperTint's main code, not readable here; tdfBlendN is taken as N
+steps of 4 ticks. Effects on different rectangles play together; a second effect on the same
+rectangle is dropped. HyperCard sends `go` through the message path before going, and the
+stack's `on go` picks each move's effect (pan towards a turn, a blend otherwise).
+`xcToaster` (the colour toast game) is reimplemented from its code; `xCIcon3` and
+`xMCStamper` draw colour icons (`cicn`), and `deCurse "override"` sets a colour cursor
+(`crsr`) that stays until the next.
+
 ## Kept state
 
 HyperCard saved changes to stacks as they happened. The player writes what differs from the
