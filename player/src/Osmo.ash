@@ -16,6 +16,7 @@ import void Osmo_Restored();                            // after a ScummVM save 
 import bool Osmo_Polling();                // a running script is polling the mouse right now
 import void Osmo_FlushLog();
 import void Osmo_GoTo(String stack_name, int card_id);   // jump to a card (testing)
+import void Osmo_ShowFile(String name);                   // testing: load an image file and draw it
 import void Osmo_Bookmark();                             // screenshot + location in the log
 import void Osmo_Key(int ch, bool cmdkey);                // a typed key (command: Ctrl, as Mac Command)
 import bool Osmo_Typing();                               // the current card takes typing
