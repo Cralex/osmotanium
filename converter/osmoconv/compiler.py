@@ -690,7 +690,7 @@ class HandlerCompiler:
             self.unsupported(f'property {name}')
             self.pushc('')
             return
-        if obj[0] in ('obj', 'win'):
+        if obj[0] in ('obj', 'win') or (obj[0] == 'prop' and obj[1] in ('target', 'long target') and obj[2] is None):
             self.objref(obj)
         else:
             # "the name of x" where x holds an object description: resolve at run time
@@ -736,6 +736,11 @@ class HandlerCompiler:
             self.pushc('window:')
             self.expr(o[1])
             self.emit('BIN', BIN_INDEX['&'])
+            return
+        if o[0] == 'prop' and o[1] in ('target', 'long target') and o[2] is None:
+            # "the id of the target", "hide the target": the object itself, not its name (the
+            # Cave Builder's many buttons named "0,LT" all resolved to the first)
+            self.emit('OBJTARGET')
             return
         if o[0] != 'obj':
             # an expression naming an object (e.g. "the target" stored in a variable)
