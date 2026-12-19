@@ -27,6 +27,7 @@ for d in "$in"/player-*/*/Data; do
   game="Cosmic Osmo"
   case "$edition" in
     spelunx1) game="Spelunx"; what="Spelunx 1.0 (1991)" ;;
+    spelunx2) game="Spelunx"; what="Spelunx 2.01 (1993, colour; unpack its StuffIt archive first)" ;;
     cd) what="the 1993 CD (version 1.2, .iso images)" ;;
     cd1991) what="the 1991 CD (HyperCard 1.x stacks, .toast images)" ;;
     floppy) what="the floppy (.img images)" ;;

@@ -89,6 +89,26 @@ class Image:
     w: int
     h: int
     sets: list      # list of row lists (set 0: black pixels, set 1: opaque white pixels, ...)
+    bmp: bytes = b''   # a colour image (data 14): a 24-bit BMP, magenta transparent
+
+
+def color_image(w, h, rows, white_clear=True):
+    """A colour Image: rows of (r, g, b), or None for transparent. White is transparent too when
+    white_clear (QuickDraw's transparent mode; drawn opaque, the player fills white first)."""
+    pad = (4 - (w * 3) % 4) % 4
+    body = bytearray()
+    for y in range(h - 1, -1, -1):                       # BMP rows run bottom up, BGR
+        for c in rows[y]:
+            if c is None or (white_clear and c == (255, 255, 255)):
+                body += b'\xff\x00\xff'
+            elif c == (255, 0, 255):
+                body += b'\xff\x01\xff'                  # a real magenta isn't the key
+            else:
+                body += bytes((c[2], c[1], c[0]))
+        body += b'\x00' * pad
+    head = b'BM' + struct.pack('<IHHI', 54 + len(body), 0, 0, 54)
+    info = struct.pack('<IiiHHIIiiII', 40, w, h, 1, 24, 0, len(body), 2835, 2835, 0, 0)
+    return Image(w, h, [], bytes(head + info + body))
 
 
 class ImageStore:
@@ -97,7 +117,7 @@ class ImageStore:
         self.dedupe = {}
 
     def add(self, img):
-        key = (img.w, img.h, tuple(tuple(s) for s in img.sets))
+        key = (img.w, img.h, tuple(tuple(s) for s in img.sets), img.bmp)
         if key in self.dedupe:
             return self.dedupe[key]
         self.images.append(img)
@@ -107,8 +127,14 @@ class ImageStore:
     def write(self):
         body = Writer()
         offsets = []
+        ncolor = 0
         for img in self.images:
             offsets.append(len(body.buf))
+            if img.bmp:
+                # a colour image: its BMP is colour/c<n>.bmp beside the game (see write_colour)
+                body.ints([img.w, img.h, -1, ncolor])
+                ncolor += 1
+                continue
             body.ints([img.w, img.h, len(img.sets)])
             for rows in img.sets:
                 for r in rows:
@@ -118,6 +144,22 @@ class ImageStore:
         base = len(head.buf) + 4 * len(self.images)
         head.ints(base + o for o in offsets)
         return bytes(head.buf + body.buf)
+
+    def write_colour(self, out_dir):
+        """The colour images as colour/c<n>.bmp (ScummVM's AGS loads only 24-bit BMP files with
+        DynamicSprite.CreateFromFile, and only loose ones)."""
+        folder = os.path.join(out_dir, 'colour')
+        if os.path.isdir(folder):
+            for n in os.listdir(folder):
+                if n.startswith('c') and n.endswith('.bmp'):
+                    os.remove(os.path.join(folder, n))
+        k = 0
+        for img in self.images:
+            if img.bmp:
+                os.makedirs(folder, exist_ok=True)
+                with open(os.path.join(folder, f'c{k}.bmp'), 'wb') as f:
+                    f.write(img.bmp)
+                k += 1
 
 
 def bitmap_image(st, bmap_id, with_white):
@@ -594,6 +636,14 @@ class Exporter:
             if (sh, fam, size) not in self.fonts:
                 self.fonts[(sh, fam, size)] = self.font_record(f)
         for rid, r in res.get('PICT', {}).items():
+            if self.ed.id == 'spelunx2':
+                # Spelunx 2.01 is in colour: its pictures are kept in colour (HyperTint draws
+                # them over the black and white card)
+                cdec = macpict.decode_rgb(r.data, self.system_strikes())
+                if cdec is not None:
+                    cw, ch, crows = cdec
+                    self.picts.append((sh, rid, r.name or '', self.images.add(color_image(cw, ch, crows)), ''))
+                    continue
             ops = []
             dec = macpict.decode(r.data, self.system_strikes(), ops)
             if dec is not None:
@@ -1072,6 +1122,7 @@ class Exporter:
             f.write(w.buf)
         with open(os.path.join(out_dir, 'osmoimg.dat'), 'wb') as f:
             f.write(self.images.write())
+        self.images.write_colour(out_dir)
         with open(os.path.join(out_dir, 'osmomov.dat'), 'wb') as f:
             f.write(self.write_movies())
         with open(os.path.join(out_dir, 'audio.vox'), 'wb') as f:

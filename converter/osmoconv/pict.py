@@ -1,9 +1,13 @@
-"""QuickDraw PICT pictures (versions 1 and 2) drawn in black and white, as Cyan's add-on commands
-draw them (GetPicture / DrawPicture): the elevator's shaft walls and slider knob in CO.24,
-Spelunx's cave map (a 1-bit PixMap) and its zoomable solar system (ovals and Geneva labels).
+"""QuickDraw PICT pictures (versions 1 and 2), as Cyan's add-on commands and HyperTint draw them
+(GetPicture / DrawPicture): the elevator's shaft walls and slider knob in CO.24, Spelunx's cave
+map (a 1-bit PixMap) and its zoomable solar system (ovals and Geneva labels), and the colour
+pictures of Spelunx 2.01.
 
-Bitmaps, PixMaps of 1 bit per pixel, rectangles, ovals, lines and text are drawn; colours become
-black or white as on a 1-bit screen. A picture holding anything else decodes to None."""
+decode() draws in black and white, colours becoming black or white as on a 1-bit screen; it
+turns down pictures with deeper PixMaps (they are for colour screens). decode_rgb() draws in
+colour: PixMaps of 1, 2, 4 or 8 bits with their colour tables, 16- and 32-bit direct colour,
+and the RGB and old-style colours of shapes and text. Bitmaps, rectangles, ovals, lines and
+text are drawn; a picture holding anything else decodes to None."""
 import struct
 
 
@@ -22,30 +26,58 @@ def _unpack_bits(data, p, count):
     return bytes(out[:count]), p
 
 
+def _unpack_words(data, p, count):
+    """PackBits over 16-bit words (16-bit PixMaps, pack type 3): count bytes out."""
+    out = bytearray()
+    while len(out) < count and p < len(data):
+        n = data[p]
+        p += 1
+        if n < 128:
+            out += data[p:p + 2 * (n + 1)]
+            p += 2 * (n + 1)
+        elif n > 128:
+            out += data[p:p + 2] * (257 - n)
+            p += 2
+    return bytes(out[:count]), p
+
+
 def _dark(r, g, b):
     """A colour on a 1-bit screen: black unless it is light."""
     return (r * 30 + g * 59 + b * 11) / 100 < 0x8000
 
 
-# old-style QuickDraw colours (ForeColor): only white is white
-_WHITE_COLOR = 30
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+
+# old-style QuickDraw colours (ForeColor/BackColor), as 8-bit RGB
+_OLD_COLORS = {33: BLACK, 30: WHITE, 205: (221, 8, 6), 341: (0, 171, 19), 409: (0, 0, 212),
+               273: (2, 171, 234), 137: (242, 8, 132), 69: (252, 243, 5)}
+
+
+def _rgb16(r, g, b):
+    return (r >> 8, g >> 8, b >> 8)
 
 
 class _Canvas:
+    """Black and white: True is black."""
+    color = False
+
     def __init__(self, top, left, w, h):
         self.top, self.left, self.w, self.h = top, left, w, h
         self.rows = [[False] * w for _ in range(h)]
 
-    def set(self, x, y, v):
+    def put(self, cx, cy, rgb):
+        self.rows[cy][cx] = _dark(rgb[0] * 257, rgb[1] * 257, rgb[2] * 257)
+
+    def flip(self, cx, cy):
+        self.rows[cy][cx] = not self.rows[cy][cx]
+
+    def set(self, x, y, rgb):
         cx, cy = x - self.left, y - self.top
         if 0 <= cx < self.w and 0 <= cy < self.h:
-            self.rows[cy][cx] = v
+            self.put(cx, cy, rgb)
 
-    def get(self, x, y):
-        cx, cy = x - self.left, y - self.top
-        return 0 <= cx < self.w and 0 <= cy < self.h and self.rows[cy][cx]
-
-    def shape(self, kind, verb, t, l, b, r, fg_black, pen=1):
+    def shape(self, kind, verb, t, l, b, r, fg, pen=1):
         """verb: 0 frame, 1 paint, 2 erase, 3 invert, 4 fill (drawn as paint)."""
         cx, cy = (l + r) / 2, (t + b) / 2
         rx, ry = (r - l) / 2, (b - t) / 2
@@ -66,20 +98,20 @@ class _Canvas:
                 if verb == 0 and inside(x, y, pen):
                     continue
                 if verb in (0, 1, 4):
-                    self.set(x, y, fg_black)
+                    self.set(x, y, fg)
                 elif verb == 2:
-                    self.set(x, y, False)
+                    self.set(x, y, WHITE)
                 else:
-                    self.set(x, y, not self.get(x, y))
+                    self.flip(x - self.left, y - self.top)
 
-    def line(self, x0, y0, x1, y1, fg_black, pen=1):
+    def line(self, x0, y0, x1, y1, fg, pen=1):
         dx, dy = abs(x1 - x0), -abs(y1 - y0)
         sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
         err = dx + dy
         while True:
             for py in range(pen):
                 for px in range(pen):
-                    self.set(x0 + px, y0 + py, fg_black)
+                    self.set(x0 + px, y0 + py, fg)
             if x0 == x1 and y0 == y1:
                 break
             e2 = 2 * err
@@ -89,6 +121,22 @@ class _Canvas:
             if e2 <= dx:
                 err += dx
                 y0 += sy
+
+
+class _RGBCanvas(_Canvas):
+    """Colour: rows of (r, g, b), starting white."""
+    color = True
+
+    def __init__(self, top, left, w, h):
+        self.top, self.left, self.w, self.h = top, left, w, h
+        self.rows = [[WHITE] * w for _ in range(h)]
+
+    def put(self, cx, cy, rgb):
+        self.rows[cy][cx] = rgb
+
+    def flip(self, cx, cy):
+        r, g, b = self.rows[cy][cx]
+        self.rows[cy][cx] = (255 - r, 255 - g, 255 - b)
 
 
 def _strike(fonts, fam, size):
@@ -108,7 +156,7 @@ def _strike(fonts, fam, size):
     return fonts[(fam, s)], size / s
 
 
-def _text(canvas, fonts, fam, size, h, v, text, fg_black):
+def _text(canvas, fonts, fam, size, h, v, text, fg):
     font, k = _strike(fonts, fam, size)
     if font is None:
         return
@@ -125,7 +173,7 @@ def _text(canvas, fonts, fam, size, h, v, text, fg_black):
             for xx in range(int(g.width * k + 0.5)):
                 sx = min(g.width - 1, int(xx / k))
                 if row[sx]:
-                    canvas.set(int(gx) + xx, int(v - font.ascent * k) + yy, fg_black)
+                    canvas.set(int(gx) + xx, int(v - font.ascent * k) + yy, fg)
         x += g.advance * k
 
 
@@ -136,6 +184,15 @@ def decode(data, fonts=None, ops=None):
     at other sizes (Spelunx's telescope zooms in 16 times): 'frame', top, left, w, h first, then
     ('shape', 'rect' or 'oval', verb, t, l, b, r, black) and ('text', family, size, h, v, black,
     bytes); 'bitmap' marks anything else drawn."""
+    return _decode(data, fonts, ops, _Canvas)
+
+
+def decode_rgb(data, fonts=None):
+    """PICT -> (width, height, rows of (r, g, b)) drawn in colour on white, or None."""
+    return _decode(data, fonts, None, _RGBCanvas)
+
+
+def _decode(data, fonts, ops, canvas_class):
     if len(data) < 12:
         return None
     top, left, bottom, right = struct.unpack('>hhhh', data[2:10])
@@ -148,12 +205,12 @@ def decode(data, fonts=None, ops=None):
         v2, p = True, 14
     else:
         return None
-    cv = _Canvas(top, left, w, h)
+    cv = canvas_class(top, left, w, h)
     if ops is not None:
         ops.append(('frame', top, left, w, h))
     else:
         ops = []
-    fg_black = True
+    fg = BLACK
     pen = 1
     fam, size = 0, 12
     tx_h, tx_v = 0, 0
@@ -165,6 +222,9 @@ def decode(data, fonts=None, ops=None):
 
     def rect(q):
         return struct.unpack('>hhhh', data[q:q + 8])
+
+    def black(c):
+        return int(_dark(c[0] * 257, c[1] * 257, c[2] * 257))
 
     while p < len(data):
         if v2:
@@ -215,37 +275,40 @@ def decode(data, fonts=None, ops=None):
         elif op in (0x0B, 0x0C):                          # ovSize, origin
             p += 4
         elif op == 0x0E:                                  # fgColor
-            fg_black = struct.unpack('>i', data[p:p + 4])[0] != _WHITE_COLOR
+            c = struct.unpack('>i', data[p:p + 4])[0]
+            fg = WHITE if c == 30 else (_OLD_COLORS.get(c, BLACK) if cv.color else BLACK)
             p += 4
         elif op == 0x0F:                                  # bkColor
             p += 4
         elif op == 0x1A:                                  # RGBFgCol
-            fg_black = _dark(*struct.unpack('>HHH', data[p:p + 6]))
+            fg = _rgb16(*struct.unpack('>HHH', data[p:p + 6]))
+            if not cv.color:
+                fg = BLACK if black(fg) else WHITE
             p += 6
         elif op in (0x1B, 0x1F, 0x1D):                    # RGBBkCol, OpColor, HiliteColor
             p += 6
         elif op == 0x20:                                  # line
             v0, h0, v1, h1 = rect(p)
-            cv.line(h0, v0, h1, v1, fg_black, pen)
+            cv.line(h0, v0, h1, v1, fg, pen)
             ops.append(('bitmap',))
             pen_h, pen_v = h1, v1
             p += 8
         elif op == 0x21:                                  # lineFrom
             v1, h1 = struct.unpack('>hh', data[p:p + 4])
-            cv.line(pen_h, pen_v, h1, v1, fg_black, pen)
+            cv.line(pen_h, pen_v, h1, v1, fg, pen)
             ops.append(('bitmap',))
             pen_h, pen_v = h1, v1
             p += 4
         elif op == 0x22:                                  # shortLine
             v0, h0 = struct.unpack('>hh', data[p:p + 4])
             dh, dv = struct.unpack('>bb', data[p + 4:p + 6])
-            cv.line(h0, v0, h0 + dh, v0 + dv, fg_black, pen)
+            cv.line(h0, v0, h0 + dh, v0 + dv, fg, pen)
             ops.append(('bitmap',))
             pen_h, pen_v = h0 + dh, v0 + dv
             p += 6
         elif op == 0x23:                                  # shortLineFrom
             dh, dv = struct.unpack('>bb', data[p:p + 2])
-            cv.line(pen_h, pen_v, pen_h + dh, pen_v + dv, fg_black, pen)
+            cv.line(pen_h, pen_v, pen_h + dh, pen_v + dv, fg, pen)
             ops.append(('bitmap',))
             pen_h, pen_v = pen_h + dh, pen_v + dv
             p += 2
@@ -267,8 +330,8 @@ def decode(data, fonts=None, ops=None):
             n = data[p]
             text = data[p + 1:p + 1 + n]
             p += 1 + n
-            _text(cv, fonts, fam, size, tx_h, tx_v, text, fg_black)
-            ops.append(('text', fam, size, tx_h, tx_v, fg_black, text))
+            _text(cv, fonts, fam, size, tx_h, tx_v, text, fg)
+            ops.append(('text', fam, size, tx_h, tx_v, black(fg), text))
         elif 0x30 <= op <= 0x3C or 0x50 <= op <= 0x5C:    # rect / oval
             kind = 'rect' if op < 0x50 else 'oval'
             verb = op & 7
@@ -282,10 +345,16 @@ def decode(data, fonts=None, ops=None):
                 last[kind] = r
             if verb > 4:
                 return None
-            cv.shape(kind, verb, *r, fg_black=fg_black, pen=pen)
-            ops.append(('shape', kind, verb, *r, fg_black) if verb in (1, 2, 4) else ('bitmap',))
-        elif op in (0x90, 0x98):                          # BitsRect / PackBitsRect
-            q = _bits(data, p, cv, op == 0x98)
+            cv.shape(kind, verb, *r, fg=fg, pen=pen)
+            ops.append(('shape', kind, verb, *r, black(fg)) if verb in (1, 2, 4) else ('bitmap',))
+        elif op == 0x8200:                                # CompressedQuickTime ('smc ')
+            q = _quicktime(data, p, cv)
+            ops.append(('bitmap',))
+            if q is None:
+                return None
+            p = q
+        elif op in (0x90, 0x98, 0x91, 0x99, 0x9A, 0x9B):  # bits: rect / packed / with region / direct
+            q = _bits(data, p, cv, op)
             ops.append(('bitmap',))
             if q is None:
                 return None
@@ -295,41 +364,261 @@ def decode(data, fonts=None, ops=None):
     return w, h, cv.rows
 
 
-def _bits(data, p, cv, packed):
-    """A BitsRect or PackBitsRect (a 1-bit BitMap or PixMap) drawn into the canvas; returns the
-    position after it, or None for a deeper PixMap."""
+def _mac_palette():
+    """The Mac's standard 256-colour table (clut 8): the 6x6x6 cube from white down, ramps of
+    red, green, blue and grey without the cube's steps, then black."""
+    steps = [0xFF, 0xCC, 0x99, 0x66, 0x33, 0x00]
+    pal = [(r, g, b) for r in steps for g in steps for b in steps][:215]
+    ramp = [0xEE, 0xDD, 0xBB, 0xAA, 0x88, 0x77, 0x55, 0x44, 0x22, 0x11]
+    pal += [(v, 0, 0) for v in ramp] + [(0, v, 0) for v in ramp] + [(0, 0, v) for v in ramp]
+    pal += [(v, v, v) for v in ramp] + [BLACK]
+    return pal
+
+
+def _smc(data, w, h, pal):
+    """QuickTime's Apple Graphics ('smc ') codec: 4x4 blocks of 8-bit pixels. Returns rows of
+    palette indices (w x h)."""
+    bw, bh = (w + 3) // 4, (h + 3) // 4
+    blocks = [None] * (bw * bh)
+    pairs = [[0, 0] for _ in range(256)]
+    quads = [[0] * 4 for _ in range(256)]
+    octets = [[0] * 8 for _ in range(256)]
+    pi = qi = oi = 0
+    p = 4                                                # flags byte + 24-bit chunk size
+    b = 0
+    total = len(blocks)
+    white = [0] * 16
+
+    def byte():
+        nonlocal p
+        v = data[p]
+        p += 1
+        return v
+
+    while b < total and p < len(data):
+        opcode = byte()
+        n = (opcode & 0x0F) + 1
+        kind = opcode & 0xF0
+        if kind in (0x10, 0x30, 0x50, 0x70):
+            n = byte() + 1
+            kind -= 0x10
+        if kind == 0x00:                                 # skip blocks (they keep what was there)
+            for _ in range(n):
+                if b < total:
+                    blocks[b] = blocks[b] or white
+                    b += 1
+        elif kind == 0x20:                               # repeat the previous block
+            src = blocks[b - 1] if b > 0 else white
+            for _ in range(n):
+                if b < total:
+                    blocks[b] = src
+                    b += 1
+        elif kind == 0x40:                               # repeat the previous two blocks
+            a = blocks[b - 2] if b > 1 else white
+            c = blocks[b - 1] if b > 0 else white
+            for k in range(n):
+                if b < total:
+                    blocks[b] = a if k % 2 == 0 else c
+                    b += 1
+        elif kind == 0x60:                               # one colour
+            v = byte()
+            blk = [v] * 16
+            for _ in range(n):
+                if b < total:
+                    blocks[b] = blk
+                    b += 1
+        elif kind in (0x80, 0x90):                       # two colours, 1 bit a pixel
+            if kind == 0x80:
+                pair = [byte(), byte()]
+                pairs[pi] = pair
+                pi = (pi + 1) % 256
+            else:
+                pair = pairs[byte()]
+            for _ in range(n):
+                flags = (byte() << 8) | byte()
+                blk = [pair[(flags >> (15 - k)) & 1] for k in range(16)]
+                if b < total:
+                    blocks[b] = blk
+                    b += 1
+        elif kind in (0xA0, 0xB0):                       # four colours, 2 bits a pixel
+            if kind == 0xA0:
+                quad = [byte() for _ in range(4)]
+                quads[qi] = quad
+                qi = (qi + 1) % 256
+            else:
+                quad = quads[byte()]
+            for _ in range(n):
+                flags = (byte() << 24) | (byte() << 16) | (byte() << 8) | byte()
+                blk = [quad[(flags >> (30 - 2 * k)) & 3] for k in range(16)]
+                if b < total:
+                    blocks[b] = blk
+                    b += 1
+        elif kind in (0xC0, 0xD0):                       # eight colours, 3 bits a pixel
+            if kind == 0xC0:
+                octet = [byte() for _ in range(8)]
+                octets[oi] = octet
+                oi = (oi + 1) % 256
+            else:
+                octet = octets[byte()]
+            for _ in range(n):
+                v1 = (byte() << 8) | byte()
+                v2 = (byte() << 8) | byte()
+                v3 = (byte() << 8) | byte()
+                fa = ((v1 & 0xFFF0) << 8) | (v2 >> 4)
+                fb = ((v3 & 0xFFF0) << 8) | ((v1 & 0x0F) << 8) | ((v2 & 0x0F) << 4) | (v3 & 0x0F)
+                blk = []
+                for row in range(4):
+                    flags = fa if row < 2 else fb
+                    base = 21 - 12 * (row % 2)
+                    for x in range(4):
+                        blk.append(octet[(flags >> (base - 3 * x)) & 7])
+                if b < total:
+                    blocks[b] = blk
+                    b += 1
+        elif kind == 0xE0:                               # sixteen colours, one byte a pixel
+            for _ in range(n):
+                blk = [byte() for _ in range(16)]
+                if b < total:
+                    blocks[b] = blk
+                    b += 1
+        else:
+            break
+    rows = [[0] * w for _ in range(h)]
+    for i, blk in enumerate(blocks):
+        if blk is None:
+            continue
+        bx, by = (i % bw) * 4, (i // bw) * 4
+        for k in range(16):
+            x, y = bx + k % 4, by + k // 4
+            if x < w and y < h:
+                rows[y][x] = blk[k]
+    return rows
+
+
+def _quicktime(data, p, cv):
+    """A CompressedQuickTime opcode (0x8200): an 'smc ' image drawn at its source rectangle.
+    Returns the position after it, or None for another codec (or a black and white canvas)."""
+    size = struct.unpack('>I', data[p:p + 4])[0]
+    end = p + 4 + size
+    if not cv.color:
+        return None
+    q = p + 4 + 2 + 36                                   # version, matrix
+    matte = struct.unpack('>I', data[q:q + 4])[0]
+    q += 4 + 8 + 2                                       # matte size, matte rect, mode
+    st, sl, sb, sr = struct.unpack('>hhhh', data[q:q + 8])
+    q += 8 + 4                                           # src rect, accuracy
+    mask = struct.unpack('>I', data[q:q + 4])[0]
+    q += 4 + matte + mask
+    idsize = struct.unpack('>I', data[q:q + 4])[0]
+    ctype = data[q + 4:q + 8]
+    if ctype != b'smc ':
+        return None
+    w, h = struct.unpack('>HH', data[q + 32:q + 36])
+    dsize = struct.unpack('>I', data[q + 44:q + 48])[0]
+    clut_id = struct.unpack('>h', data[q + 84:q + 86])[0]
+    pal = _mac_palette()
+    if clut_id == 0 and idsize > 86:                     # its own colour table follows
+        c = q + 86
+        flags, n = struct.unpack('>HH', data[c + 4:c + 8])
+        pal = list(pal)
+        for i in range(n + 1):
+            val, r, g, b = struct.unpack('>HHHH', data[c + 8 + 8 * i:c + 16 + 8 * i])
+            k = i if flags & 0x8000 else val
+            if 0 <= k < 256:
+                pal[k] = _rgb16(r, g, b)
+    rows = _smc(data[q + idsize:q + idsize + dsize], w, h, pal)
+    for y in range(h):
+        cy = st + y - cv.top
+        if not 0 <= cy < cv.h:
+            continue
+        for x in range(w):
+            cx = sl + x - cv.left
+            if 0 <= cx < cv.w:
+                cv.put(cx, cy, pal[rows[y][x]])
+    return end
+
+
+def _bits(data, p, cv, op):
+    """A BitsRect / PackBitsRect / DirectBitsRect (or its region form) drawn into the canvas;
+    returns the position after it, or None for what this can't draw (a deep PixMap on a black
+    and white canvas)."""
+    direct = op in (0x9A, 0x9B)
+    packed = op in (0x98, 0x99) or direct
+    if direct:
+        p += 4                                           # baseAddr
     rb = struct.unpack('>H', data[p:p + 2])[0]
     row_bytes = rb & 0x3FFF
     bt, bl, bb, br = struct.unpack('>hhhh', data[p + 2:p + 10])
     p += 10
-    black = None                                         # pixel value -> black, for a PixMap
-    if rb & 0x8000:
+    pixel_size, pack_type, cmp_count = 1, 0, 1
+    clut = None                                          # pixel value -> (r, g, b)
+    if rb & 0x8000 or direct:
+        pack_type = struct.unpack('>H', data[p + 2:p + 4])[0]
         pixel_size = struct.unpack('>H', data[p + 18:p + 20])[0]
-        if pixel_size != 1:
-            return None
+        cmp_count = struct.unpack('>H', data[p + 20:p + 22])[0]
         p += 36
-        ct_flags, ct_size = struct.unpack('>HH', data[p + 4:p + 8])
-        p += 8
-        black = {}
-        for i in range(ct_size + 1):
-            val, r, g, b = struct.unpack('>HHHH', data[p:p + 8])
-            # a device table's entries are in pixel order (their values unused)
-            black[(i if ct_flags & 0x8000 else val) & 1] = _dark(r, g, b)
+        if pixel_size > 1 and not cv.color:
+            return None
+        if not direct:
+            ct_flags, ct_size = struct.unpack('>HH', data[p + 4:p + 8])
             p += 8
+            clut = {}
+            for i in range(ct_size + 1):
+                val, r, g, b = struct.unpack('>HHHH', data[p:p + 8])
+                # a device table's entries are in pixel order (their values unused)
+                clut[i if ct_flags & 0x8000 else val] = _rgb16(r, g, b)
+                p += 8
     st, sl, sb, sr = struct.unpack('>hhhh', data[p:p + 8])
     dt, dl, db, dr = struct.unpack('>hhhh', data[p + 8:p + 16])
     p += 18                                              # + transfer mode
+    if op in (0x91, 0x99, 0x9B):                         # a mask region follows
+        p += struct.unpack('>H', data[p:p + 2])[0]
     rows = []
     for _ in range(bb - bt):
-        if not packed or row_bytes < 8:
-            row = data[p:p + row_bytes]
-            p += row_bytes
+        if not packed or row_bytes < 8 or pack_type in (1, 2):
+            n = row_bytes if pack_type != 2 else (br - bl) * 3
+            row = data[p:p + n]
+            p += n
         else:
             n = data[p] if row_bytes <= 250 else struct.unpack('>H', data[p:p + 2])[0]
             p += 1 if row_bytes <= 250 else 2
-            row, _ = _unpack_bits(data, p, row_bytes)
+            if pixel_size == 16 and pack_type == 3:
+                row, _ = _unpack_words(data, p, row_bytes)
+            elif pixel_size == 32 and pack_type == 4:
+                row, _ = _unpack_bits(data, p, (br - bl) * cmp_count)
+            else:
+                row, _ = _unpack_bits(data, p, row_bytes)
             p += n
         rows.append(row)
+    pw = br - bl
+
+    def pixel(r, sx):
+        """(r, g, b) of pixel sx in row r."""
+        if pixel_size <= 8:
+            per = 8 // pixel_size
+            byte = sx // per
+            if byte >= len(r):
+                return WHITE
+            shift = 8 - pixel_size * (sx % per + 1)
+            v = (r[byte] >> shift) & ((1 << pixel_size) - 1)
+            if clut is None:
+                return BLACK if v else WHITE
+            return clut.get(v, BLACK if v else WHITE)
+        if pixel_size == 16:
+            if 2 * sx + 1 >= len(r):
+                return WHITE
+            v = (r[2 * sx] << 8) | r[2 * sx + 1]
+            return (((v >> 10) & 31) * 255 // 31, ((v >> 5) & 31) * 255 // 31, (v & 31) * 255 // 31)
+        # 32 bits
+        if pack_type == 4:
+            off = pw if cmp_count == 4 else 0            # planar: (alpha,) red, green, blue
+            if off + 2 * pw + sx >= len(r):
+                return WHITE
+            return (r[off + sx], r[off + pw + sx], r[off + 2 * pw + sx])
+        if pack_type == 2:
+            return tuple(r[3 * sx:3 * sx + 3]) if 3 * sx + 2 < len(r) else WHITE
+        return tuple(r[4 * sx + 1:4 * sx + 4]) if 4 * sx + 3 < len(r) else WHITE
+
     sw, sh = sr - sl, sb - st
     dw, dh = dr - dl, db - dt
     if sw <= 0 or sh <= 0 or dw <= 0 or dh <= 0:
@@ -339,10 +628,12 @@ def _bits(data, p, cv, packed):
         if not 0 <= sy < len(rows):
             continue
         r = rows[sy]
+        cy = dt + y - cv.top
+        if not 0 <= cy < cv.h:
+            continue
         for x in range(dw):
             sx = sl - bl + x * sw // dw
-            bit = (sx >> 3) < len(r) and sx >= 0 and bool((r[sx >> 3] >> (7 - (sx & 7))) & 1)
-            if black is not None:
-                bit = black.get(int(bit), bit)
-            cv.set(dl + x, dt + y, bit)
+            cx = dl + x - cv.left
+            if 0 <= cx < cv.w and sx >= 0:
+                cv.put(cx, cy, pixel(r, sx))
     return p

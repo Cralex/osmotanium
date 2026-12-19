@@ -66,6 +66,9 @@ EOF2
   # remove before copying: old run folders may share these files through hard links
   for f in osmo.dat osmoimg.dat osmomov.dat audio.vox; do rm -f "$dir/$f"; cp "$tmp/data/$f" "$dir/"; done
   for f in Osmo.ags acsetup.cfg; do rm -f "$dir/$f"; cp "$ags/$f" "$dir/"; done
+  # colour pictures (Spelunx 2.01): a folder of BMP files beside the game
+  rm -rf "$dir/colour"
+  [ -d "$tmp/data/colour" ] && cp -R "$tmp/data/colour" "$dir/colour"
   cp "$tmp/source" "$dir/.source"
   echo "${dir#$here/}: $(describe "$dir")"
 }
