@@ -366,6 +366,47 @@ def _decode(data, fonts, ops, canvas_class):
     return w, h, cv.rows
 
 
+def decode_cicn(data):
+    """A colour icon ('cicn') -> (width, height, rows of (r, g, b) or None where its mask is
+    clear), or None. Layout: the icon's PixMap (50 bytes), mask and 1-bit BitMaps (14 each),
+    a handle (4), then the mask's bits, the BitMap's, the colour table and the pixels."""
+    try:
+        prb = struct.unpack('>H', data[4:6])[0] & 0x3FFF
+        t, l, b, r = struct.unpack('>hhhh', data[6:14])
+        pixel_size = struct.unpack('>H', data[32:34])[0]
+        mrb = struct.unpack('>H', data[54:56])[0]
+        brb = struct.unpack('>H', data[68:70])[0]
+        w, h = r - l, b - t
+        if w <= 0 or h <= 0 or pixel_size not in (1, 2, 4, 8):
+            return None
+        p = 82
+        mask = data[p:p + mrb * h]
+        p += mrb * h + brb * h
+        flags, n = struct.unpack('>HH', data[p + 4:p + 8])
+        p += 8
+        clut = {}
+        for i in range(n + 1):
+            val, cr, cg, cb = struct.unpack('>HHHH', data[p:p + 8])
+            clut[i if flags & 0x8000 else val] = _rgb16(cr, cg, cb)
+            p += 8
+        pix = data[p:p + prb * h]
+        rows = []
+        per = 8 // pixel_size
+        for y in range(h):
+            row = []
+            for x in range(w):
+                if not (mask[y * mrb + (x >> 3)] >> (7 - (x & 7))) & 1:
+                    row.append(None)
+                    continue
+                byte = pix[y * prb + x // per]
+                v = (byte >> (8 - pixel_size * (x % per + 1))) & ((1 << pixel_size) - 1)
+                row.append(clut.get(v, BLACK))
+            rows.append(row)
+        return w, h, rows
+    except (struct.error, IndexError):
+        return None
+
+
 def _mac_palette():
     """The Mac's standard 256-colour table (clut 8): the 6x6x6 cube from white down, ramps of
     red, green, blue and grey without the cube's steps, then black."""

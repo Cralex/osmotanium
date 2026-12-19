@@ -470,6 +470,7 @@ class Exporter:
         self.hc_patterns = ''     # HyperCard's PAT# 128 as hex, 16 digits per pattern
         self.stack_patterns = []  # (stack, its own 40 patterns as hex): the ones HyperCard paints with
         self.fonts = {}           # (stack handle or -1, family, size) -> font record (see font_record)
+        self.cicns = []           # (stack handle or -1, cicn id, image): colour icons (Spelunx 2.01)
         self.picts = []           # (stack handle or -1, PICT id, name, image): pictures add-ons and picture windows draw
         self.stack_scripts = {}   # stack handle -> all its scripts, lower case
 
@@ -680,6 +681,13 @@ class Exporter:
             # HyperCard's paint patterns (1-based; 1 white, 12 black), for "set pattern to n"
             n = int.from_bytes(pat.data[:2], 'big')
             self.hc_patterns = pat.data[2:2 + 8 * n].hex().upper()
+        if self.ed.id == 'spelunx2':
+            # colour icons, for xcIcon3 and xMCStamper on a colour screen (data 15)
+            for r in res.get('cicn', {}).values():
+                dec = macpict.decode_cicn(r.data)
+                if dec is not None:
+                    cw, ch, crows = dec
+                    self.cicns.append((sh, r.id, self.images.add(color_image(cw, ch, crows, white_clear=False, exact=True))))
         for r in res.get('ICON', {}).values():
             if len(r.data) >= 128:
                 self.icons.append((sh, r.id, r.name, self.images.add(icon_image(r.data))))
@@ -1145,6 +1153,10 @@ class Exporter:
         for name, text in notes:
             w.str(name)
             w.str(text)
+        # (data 15) colour icons
+        w.int(len(self.cicns))
+        for sh, rid, img in self.cicns:
+            w.ints([sh, rid, img])
         with open(os.path.join(out_dir, 'osmo.dat'), 'wb') as f:
             f.write(w.buf)
         with open(os.path.join(out_dir, 'osmoimg.dat'), 'wb') as f:
