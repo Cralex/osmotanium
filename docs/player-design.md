@@ -137,7 +137,8 @@ colour pictures form a layer over the card whose white shows the card through (`
 turns that round: the card's black over the colour). `htChangePict` replaces the layer,
 `htAddPict` draws a picture (or a colour icon, or part of TempBuf1, an offscreen copy) into it
 or into TempBuf1; a part running off its picture keeps its scale, and `noerase` leaves what the
-rest of the rectangle showed. A named picture drawn without `scale` keeps its size and place, the
+rest of the rectangle showed. Without `scale`, a source rectangle gives only the part's top-left, the part being the
+rectangle's size (the plant machine's and the toaster counter's strips). A named picture drawn without `scale` keeps its size and place, the
 rectangle showing that part of it; a numbered one comes from the current stack or a stack in use,
 as the Resource Manager would find it (none: nothing is drawn). `HTTB1TS dest, src` copies part of
 TempBuf1 to the screen (the telescope's planet frames, Tumnus's x-ray view). `htLock true` holds the screen; `htLock false`/`forcefalse`
