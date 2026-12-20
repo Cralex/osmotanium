@@ -38,6 +38,9 @@ generates the player's AGS header, so the converter and player can't drift apart
 * Messages follow HyperCard's path: button or field → card → background → stack → player
   built-ins. Handlers are looked up by (object, message number). A handler called from
   another starts at `me` but keeps `the target` (only `send ... to` changes it).
+* A message nothing handles on its static path goes through the current card's path (HyperCard's
+  dynamic path) only when it was sent from outside that path: a part, card or background of
+  another card, or a stack neither current nor in use.
 * `repeat with` leaves its variable at the last value the loop ran with, as HyperCard does.
 * Blocking commands (`wait`, `play` followed by `wait until the sound is "done"`,
   `playMovie`, visual effects) run AGS `Wait()` loops, so rendering and audio continue.
@@ -134,7 +137,10 @@ colour pictures form a layer over the card whose white shows the card through (`
 turns that round: the card's black over the colour). `htChangePict` replaces the layer,
 `htAddPict` draws a picture (or a colour icon, or part of TempBuf1, an offscreen copy) into it
 or into TempBuf1; a part running off its picture keeps its scale, and `noerase` leaves what the
-rest of the rectangle showed. `htLock true` holds the screen; `htLock false`/`forcefalse`
+rest of the rectangle showed. A named picture drawn without `scale` keeps its size and place, the
+rectangle showing that part of it; a numbered one comes from the current stack or a stack in use,
+as the Resource Manager would find it (none: nothing is drawn). `HTTB1TS dest, src` copies part of
+TempBuf1 to the screen (the telescope's planet frames, Tumnus's x-ray view). `htLock true` holds the screen; `htLock false`/`forcefalse`
 shows it through the effects `htVisual` queued. From HTVisual's code, its arguments are effect,
 colour, rectangle, speed (0-300, 2 by default) and increment (pixels a step, 32 by default):
 a wipe, scroll or pan across a rectangle takes its width / increment steps of speed ticks. The
