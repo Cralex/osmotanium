@@ -10,8 +10,8 @@ set -e
 here="$(cd "$(dirname "$0")/.." && pwd)"
 target="${1:-}"
 case "$target" in
-  ''|release|player-cd|player-floppy|player-cd1991|player-spelunx1|player-spelunx2|release-cd|release-floppy|release-cd1991|release-spelunx1|release-spelunx2) ;;
-  *) echo "unknown target '$target' (player-<edition> or release-<edition> for cd, floppy, cd1991, spelunx1, spelunx2; or release)" >&2; exit 2 ;;
+  ''|release|player-cd|player-floppy|player-cd1991|player-spelunx1|player-spelunx2|player-spelunx2j|release-cd|release-floppy|release-cd1991|release-spelunx1|release-spelunx2|release-spelunx2j) ;;
+  *) echo "unknown target '$target' (player-<edition> or release-<edition> for cd, floppy, cd1991, spelunx1, spelunx2, spelunx2j; or release)" >&2; exit 2 ;;
 esac
 gh workflow run "Build player" -f target="$target" >/dev/null
 sleep 8

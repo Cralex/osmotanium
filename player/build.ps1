@@ -53,7 +53,7 @@ switch ($Target) {
         python (Join-Path $Root "player\tools\make_project.py") (Join-Path $AgsDir "Templates") $Project `
             OsmoTest (Join-Path $Root "player\test\runtime_test.asc") --clip aTestSnd --nibble-font
     }
-    { $_ -in "player", "release", "player-cd", "release-cd", "player-floppy", "release-floppy", "player-cd1991", "release-cd1991", "player-spelunx1", "release-spelunx1", "player-spelunx2", "release-spelunx2" } {
+    { $_ -in "player", "release", "player-cd", "release-cd", "player-floppy", "release-floppy", "player-cd1991", "release-cd1991", "player-spelunx1", "release-spelunx1", "player-spelunx2", "release-spelunx2", "player-spelunx2j", "release-spelunx2j" } {
         # One player for every edition, built with each edition's own identity (what ScummVM
         # shows, the GUID and unique ID, the save folder); "release" leaves out the debug log.
         # Each game's editions: converter/osmoconv/games.py names them (Edition.id, .folder)
@@ -61,6 +61,9 @@ switch ($Target) {
         if ($Target -like "*spelunx1") {
             $Game = "spelunx"; $GameTitle = "Spelunx"
             $Title = "Spelunx 1.0"; $Guid = "a55de43c-99ff-435f-96b2-b599b181aa52"; $UniqueId = 150713
+        } elseif ($Target -like "*spelunx2j") {
+            $Game = "spelunx"; $GameTitle = "Spelunx"
+            $Title = "Spelunx 2.01J"; $Guid = "1bfd53f1-7442-485d-b578-5356c0faa02f"; $UniqueId = 435169
         } elseif ($Target -like "*spelunx2") {
             $Game = "spelunx"; $GameTitle = "Spelunx"
             $Title = "Spelunx 2.01"; $Guid = "697d2773-e8c7-4a3c-81a5-c9527d7f33a0"; $UniqueId = 423620

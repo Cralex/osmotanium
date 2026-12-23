@@ -18,16 +18,21 @@ class Edition:
     id: str          # the player to use (build target player-<id>, release zip -<id>)
     folder: str      # the game folder's name, also the player's title in ScummVM
     start: str = ''  # the stack the game starts in, when the disk has no application to start
+    colour: bool = False    # in colour (HyperTint pictures, colour icons, cursors and movies)
+    japanese: bool = False  # its text is in Japanese (Shift-JIS), drawn in Osaka
 
 
 OSMO_FLOPPY = Edition('osmo', 'Cosmic Osmo', 'floppy', 'Cosmic Osmo (Floppy)')
 OSMO_CD = Edition('osmo', 'Cosmic Osmo', 'cd', 'Cosmic Osmo (CD)')
 OSMO_CD1991 = Edition('osmo', 'Cosmic Osmo', 'cd1991', 'Cosmic Osmo (CD 1991)')
 SPELUNX_1 = Edition('spelunx', 'Spelunx', 'spelunx1', 'Spelunx 1.0', start='Spelunx')
-SPELUNX_2 = Edition('spelunx', 'Spelunx', 'spelunx2', 'Spelunx 2.01', start='Spelunx')
+SPELUNX_2 = Edition('spelunx', 'Spelunx', 'spelunx2', 'Spelunx 2.01', start='Spelunx', colour=True)
+# Brøderbund Japan's CD (1995; licensed to INTERPROG, translated by G FLOPS): 2.01 in Japanese
+SPELUNX_2J = Edition('spelunx', 'Spelunx', 'spelunx2j', 'Spelunx 2.01J', start='Spelunx', colour=True,
+                     japanese=True)
 
-EDITIONS = (OSMO_FLOPPY, OSMO_CD, OSMO_CD1991, SPELUNX_1, SPELUNX_2)
-SUPPORTED = (OSMO_FLOPPY, OSMO_CD, OSMO_CD1991, SPELUNX_1)   # the ones with players
+EDITIONS = (OSMO_FLOPPY, OSMO_CD, OSMO_CD1991, SPELUNX_1, SPELUNX_2, SPELUNX_2J)
+SUPPORTED = (OSMO_FLOPPY, OSMO_CD, OSMO_CD1991, SPELUNX_1, SPELUNX_2, SPELUNX_2J)   # the ones with players
 
 
 def _stacks(files):
@@ -35,7 +40,7 @@ def _stacks(files):
 
 
 def _vers(f):
-    """A file's 'vers' resource as (major, minor), or None."""
+    """A file's 'vers' resource as (major, minor, region code), or None."""
     if not f.rsrc:
         return None
     try:
@@ -43,8 +48,8 @@ def _vers(f):
     except Exception:
         return None
     for r in v.values():
-        if len(r.data) >= 2:
-            return r.data[0], r.data[1]
+        if len(r.data) >= 6:
+            return r.data[0], r.data[1], struct.unpack('>H', r.data[4:6])[0]
     return None
 
 
@@ -55,7 +60,9 @@ def identify(files):
     if names & {'SeudoRes', 'Spelunx-Nemo', 'Spelunx-Arwen', 'Spelunx-Tumnus'}:
         res = next((f for f in stacks if f.name == 'SeudoRes'), None)
         v = _vers(res) if res else None
-        return SPELUNX_2 if v and v[0] >= 2 else SPELUNX_1
+        if v and v[0] >= 2:
+            return SPELUNX_2J if v[2] == 14 else SPELUNX_2     # region 14: Japan
+        return SPELUNX_1
     if any(n.startswith('CO.') for n in names) or 'Cosmic Osmo' in names:
         # HyperCard 1.x stacks (format 1-8): the first CD release
         if any(struct.unpack('>I', f.data[16:20])[0] < 9 for f in stacks):

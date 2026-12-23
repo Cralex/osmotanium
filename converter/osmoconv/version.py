@@ -12,7 +12,7 @@ import os
 import subprocess
 
 VERSION = '1.0.1-dev'
-DATA_VERSION = 15
+DATA_VERSION = 16
 
 
 def describe():

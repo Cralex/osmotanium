@@ -239,3 +239,89 @@ def builtin_fonts():
         (3, 12): text_font(os.path.join(DATA, 'geneva12.txt')),
         (4, 9): pixel_ttf_font(os.path.join(DATA, 'monaco-9', 'monaco-9.ttf'), 16, 9, 2),
     }
+
+
+# ---------------------------------------------------------------- Osaka (the Japanese edition)
+
+OSAKA = 16384     # KanjiTalk's font number for Osaka, the Japanese system font
+
+
+def find_osaka(paths):
+    """A TrueType Osaka to draw Japanese text with: one given with --fonts (a .ttf, .ttc or
+    .dfont), else macOS's own copy (a font asset macOS installs), else None."""
+    import glob
+    for p in paths:
+        if os.path.splitext(p)[1].lower() in ('.ttf', '.ttc', '.otf', '.dfont'):
+            return p
+    found = sorted(glob.glob('/System/Library/AssetsV2/*/*/com_apple_MobileAsset_Font*/*.asset/AssetData/Osaka.ttf') +
+                   glob.glob('/System/Library/Fonts/Supplemental/Osaka.ttf') +
+                   glob.glob(os.path.expanduser('~/Library/Fonts/Osaka.ttf')) +
+                   glob.glob('/Library/Fonts/Osaka.ttf'))
+    return found[0] if found else None
+
+
+def _strike_metrics(path):
+    """{ppem: (ascent, descent)} of a TrueType font's bitmap strikes (EBLC, or Apple's bloc)."""
+    with open(path, 'rb') as f:
+        d = f.read()
+    if d[:4] == b'ttcf':
+        d_off = struct.unpack('>I', d[12:16])[0]
+    else:
+        d_off = 0
+    n = struct.unpack('>H', d[d_off + 4:d_off + 6])[0]
+    out = {}
+    for i in range(n):
+        tag, _c, o, _l = struct.unpack('>4sIII', d[d_off + 12 + 16 * i:d_off + 28 + 16 * i])
+        if tag in (b'EBLC', b'bloc'):
+            num = struct.unpack('>I', d[o + 4:o + 8])[0]
+            for k in range(num):
+                b = o + 8 + 48 * k
+                asc, desc = struct.unpack('>bb', d[b + 16:b + 18])
+                out.setdefault(d[b + 44], (asc, -desc))
+    return out
+
+
+def osaka_fonts(path, sizes, chars):
+    """Osaka at each size: {size: (Font of its one-byte characters, keyed by Shift-JIS byte;
+    {two-byte Shift-JIS code: Glyph} for the given characters)}. Drawn by FreeType, which uses
+    the font's bitmap strikes where it has one (Apple's Osaka has KanjiTalk's 9, 10, 12, 14, 18
+    and 24); its metrics are the strike's. A size without a strike uses the next smaller one."""
+    from PIL import Image, ImageDraw, ImageFont
+    metrics = _strike_metrics(path)
+    out = {}
+    for size in sizes:
+        strikes = [s for s in metrics if s <= size]
+        px = max(strikes) if strikes else size
+        f = ImageFont.truetype(path, px)
+        asc, desc = metrics.get(px) or f.getmetrics()
+        h = asc + desc
+
+        def glyph(ch):
+            margin = px
+            im = Image.new('1', (px * 4, h), 0)
+            d = ImageDraw.Draw(im)
+            d.fontmode = '1'
+            d.text((margin, asc), ch, font=f, fill=1, anchor='ls')
+            pix = im.load()
+            xs = [x for x in range(im.width) for y in range(h) if pix[x, y]]
+            adv = round(f.getlength(ch))
+            if not xs:
+                return Glyph(0, 0, adv, [[] for _ in range(h)])
+            x0, x1 = min(xs), max(xs) + 1
+            rows = [[bool(pix[x, y]) for x in range(x0, x1)] for y in range(h)]
+            return Glyph(x1 - x0, x0 - margin, adv, rows)
+
+        single = {}
+        for b in list(range(0x20, 0x7F)) + list(range(0xA1, 0xE0)):
+            ch = bytes([b]).decode('cp932')
+            single[b] = glyph(ch)
+        double = {}
+        for ch in chars:
+            try:
+                code = ch.encode('cp932')
+            except UnicodeEncodeError:
+                continue
+            if len(code) == 2:
+                double[int.from_bytes(code, 'big')] = glyph(ch)
+        out[size] = (Font(asc, desc, 0, 0, min(single), max(single), single), double)
+    return out

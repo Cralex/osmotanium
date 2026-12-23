@@ -48,7 +48,16 @@ SPARE_CARDS = 50      # blank cards for a background whose scripts make new card
 NFIELDS = 24
 
 
+# The player's character set: Windows-1252, converted from Mac Roman. The Japanese edition's text
+# is Shift-JIS (as KanjiTalk's MacJapanese): it is read as Mac Roman, so its bytes come back
+# unchanged here (and its scripts' Mac Roman operators, the bytes for ≠ ≤ ≥ ¬, read as they did
+# in HyperCard), and the player draws the bytes in Osaka.
+TEXT_OUT = 'cp1252'
+
+
 def cp1252(text):
+    if TEXT_OUT == 'mac_roman':
+        return text.encode('mac_roman', errors='replace')
     return text.encode('cp1252', errors='replace')
 
 
@@ -442,7 +451,14 @@ class Exporter:
         if any(f.path[0].endswith('(22kHz)') for f in self.files):
             self.files = [f for f in self.files if not f.path[0].endswith('(11kHz)')]
         self.ed = games.identify(self.files)     # which game and edition (games.py)
-        self.files = games.keep(self.ed, self.files)
+        global TEXT_OUT
+        TEXT_OUT = 'mac_roman' if self.ed.japanese else 'cp1252'
+        # a launcher stack left out (Spelunx's " Spelunx ", the Japanese " スペランクス"): scripts
+        # that start using it get the stack the game starts in (data 16)
+        kept = games.keep(self.ed, self.files)
+        self.stack_aliases = [f.name.strip() for f in self.files
+                              if f.data[4:8] == b'STAK' and f not in kept and f.name.strip() != 'Home']
+        self.files = kept
         self.font_paths = list(font_paths)
         self.hypercard_paths = list(hypercard_paths)
         self.objs = []
@@ -474,6 +490,8 @@ class Exporter:
         self.stack_patterns = []  # (stack, its own 40 patterns as hex): the ones HyperCard paints with
         self.fonts = {}           # (stack handle or -1, family, size) -> font record (see font_record)
         self.cicns = []           # (stack handle or -1, cicn id, image): colour icons (Spelunx 2.01)
+        self.dbcs = []            # (size, Shift-JIS code, image, offset, advance): Osaka's two-byte glyphs
+        self.dbcs_sizes = []      # (size, ascent, descent) of those
         self.picts = []           # (stack handle or -1, PICT id, name, image): pictures add-ons and picture windows draw
         self.stack_scripts = {}   # stack handle -> all its scripts, lower case
 
@@ -502,6 +520,8 @@ class Exporter:
         self.add_csnd()
         self.add_dial_tones()
         self.add_system_fonts()
+        if self.ed.japanese:
+            self.add_osaka()
         for f in self.files:
             if f.type in (b'VWMD', b'VWPR'):    # Director movie / its "protected" form
                 self.add_movie(f.name, f.rsrc)
@@ -645,11 +665,15 @@ class Exporter:
         only makes words bold or underlined)."""
         return ';'.join(f'{pos}:{st.styles.get(sid, (-1, -1, -1))[1]}' for pos, sid in runs)
 
-    def font_record(self, f):
+    def font_record(self, f, by_byte=False):
         """[ascent, descent, leading, kern_max, first, last, (img, offset, advance) per char],
-        indexed by the player's character set (Windows-1252; glyphs are keyed by Unicode)."""
+        indexed by the player's character set (Windows-1252; glyphs are keyed by Unicode), or,
+        by_byte, by the font's own keys (Osaka's one-byte Shift-JIS characters)."""
         by_code = {}
         glyphs = dict(f.glyphs)
+        if by_byte:
+            by_code = glyphs
+            glyphs = {}
         # typographic quotes and dashes a font lacks: use the plain ones
         for u, plain in ((0x2018, 0x27), (0x2019, 0x27), (0x201C, 0x22), (0x201D, 0x22),
                          (0x2013, 0x2D), (0x2014, 0x2D)):
@@ -681,7 +705,7 @@ class Exporter:
             if (sh, fam, size) not in self.fonts:
                 self.fonts[(sh, fam, size)] = self.font_record(f)
         for rid, r in res.get('PICT', {}).items():
-            if self.ed.id == 'spelunx2':
+            if self.ed.colour:
                 # Spelunx 2.01 is in colour: its pictures are kept in colour (HyperTint draws
                 # them over the black and white card)
                 cdec = macpict.decode_rgb(r.data, self.system_strikes())
@@ -701,7 +725,7 @@ class Exporter:
             # HyperCard's paint patterns (1-based; 1 white, 12 black), for "set pattern to n"
             n = int.from_bytes(pat.data[:2], 'big')
             self.hc_patterns = pat.data[2:2 + 8 * n].hex().upper()
-        if self.ed.id == 'spelunx2':
+        if self.ed.colour:
             # colour icons, for xcIcon3 and xMCStamper on a colour screen (data 15)
             for r in res.get('cicn', {}).values():
                 dec = macpict.decode_cicn(r.data)
@@ -909,6 +933,39 @@ class Exporter:
             if (-1, fam, size) not in self.fonts:
                 self.fonts[(-1, fam, size)] = self.font_record(f)
 
+    def add_osaka(self):
+        """The Japanese edition's text is drawn in Osaka, as on KanjiTalk: its one-byte characters
+        as the font (family 16384) at each size the stacks use, and the two-byte characters the
+        stacks hold as glyphs by Shift-JIS code (any field's two-byte text is drawn with them, as
+        KanjiTalk drew Japanese text in a Roman font with the system's Japanese font)."""
+        path = macfonts.find_osaka(self.font_paths)
+        if path is None:
+            raise ValueError('the Japanese edition needs the Osaka font to draw its text: give it '
+                             'with --fonts <Osaka.ttf> (macOS has one, which the converter finds '
+                             'by itself on a Mac)')
+        chars = set()
+        sizes = {9, 12}
+        for o in self.objs:
+            for t in (o.contents, o.name, o.script):
+                if t:
+                    chars.update(t.encode('mac_roman', errors='replace').decode('cp932', errors='ignore'))
+            if o.kind in ('button', 'field') and o.text[1] > 0:
+                sizes.add(o.text[1])
+        for _ch, _ph, text in self.bkgd_contents:     # background fields' text on each card
+            chars.update(text.encode('mac_roman', errors='replace').decode('cp932', errors='ignore'))
+        fonts = macfonts.osaka_fonts(path, sorted(sizes), sorted(chars))
+        for size, (single, double) in fonts.items():
+            if (-1, macfonts.OSAKA, size) not in self.fonts:
+                self.fonts[(-1, macfonts.OSAKA, size)] = self.font_record(single, by_byte=True)
+            self.dbcs_sizes.append((size, single.ascent, single.descent))
+            for code, g in sorted(double.items()):
+                img = -1
+                if g.width > 0:
+                    gh = len(g.rows)
+                    img = self.images.add(Image(g.width, gh, [rows_from_bits(lambda x, y, g=g: g.rows[y][x], g.width, gh)]))
+                self.dbcs.append((size, code, img, g.offset, g.advance))
+        print(f'Osaka ({path}): sizes {sorted(sizes)}, {len(fonts[9][1])} two-byte characters')
+
     def add_dial_tones(self):
         """Touch tones for HyperCard's `dial` command, synthesized here (named __dtmf_<key>)."""
         import math
@@ -1020,7 +1077,7 @@ class Exporter:
                     continue
                 key = (sp.cast, sp.ink)
                 if key not in variants:
-                    if m.cpixels is not None and self.ed.id == 'spelunx2':
+                    if m.cpixels is not None and self.ed.colour:
                         variants[key] = (self.images.add(cast_color_image(m, sp.ink, mv)), DRAW_OPAQUE)
                     else:
                         img, mode = cast_image(m, sp.ink, mv)
@@ -1184,6 +1241,18 @@ class Exporter:
         w.int(len(self.cicns))
         for sh, rid, img in self.cicns:
             w.ints([sh, rid, img])
+        # (data 16) Japanese text: 1 when the text is Shift-JIS; Osaka's sizes and two-byte
+        # glyphs; then other names of the stack the game starts in (a launcher left out)
+        w.int(1 if self.ed.japanese else 0)
+        w.int(len(self.dbcs_sizes))
+        for size, asc, desc in self.dbcs_sizes:
+            w.ints([size, asc, desc])
+        w.int(len(self.dbcs))
+        for rec in self.dbcs:
+            w.ints(rec)
+        w.int(len(self.stack_aliases))
+        for name in self.stack_aliases:
+            w.str(name)
         with open(os.path.join(out_dir, 'osmo.dat'), 'wb') as f:
             f.write(w.buf)
         with open(os.path.join(out_dir, 'osmoimg.dat'), 'wb') as f:

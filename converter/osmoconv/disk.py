@@ -4,7 +4,9 @@ Takes a raw volume or one behind an Apple partition map (.iso, .toast, .img, .hf
 uncompressed .dmg), and unwraps a Disk Copy 4.2 image, a MacBinary file, a raw CD dump with
 2352- or 2448-byte sectors (.bin, .mdf) and a compressed .dmg (zlib, bzip2 or lzma).
 """
+import os
 import plistlib
+import unicodedata
 import struct
 import zlib
 from dataclasses import dataclass
@@ -188,7 +190,8 @@ def read_folder(root):
                 fi = _finder_info_mac(full)
                 if fi:
                     ftype, creator = fi
-            rel = os.path.relpath(full, root).split(os.sep)
+            # (macOS keeps names decomposed: composed again, as the Mac's own names were)
+            rel = [unicodedata.normalize('NFC', p) for p in os.path.relpath(full, root).split(os.sep)]
             files.append(MacFile(tuple(rel), ftype or b'????', creator or b'????', data, fork))
     return files
 
@@ -214,10 +217,76 @@ def _unstuff(sit_path):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _cpt_directory_end(d):
+    """Where a Compact Pro directory at the start of d ends (its files follow it), or None if d
+    doesn't start with one: CRC-32 of the rest, entry count, comment, then the entries. Its
+    files' fork offsets (in each entry's bytes 1-4) are returned too."""
+    import zlib
+    if len(d) < 8:
+        return None
+    n = struct.unpack('>H', d[4:6])[0]
+    p = 7 + d[6]
+    offsets = []
+    try:
+        i = 0
+        while i < n:
+            ln = d[p]
+            p += 1 + (ln & 0x7F)
+            if ln & 0x80:           # a folder: the entries inside it follow
+                p += 2
+            else:
+                offsets.append(p + 1)
+                p += 45
+            i += 1
+    except IndexError:
+        return None
+    if p > len(d) or zlib.crc32(d[4:p]) ^ 0xFFFFFFFF != struct.unpack('>I', d[:4])[0]:
+        return None
+    return p, offsets
+
+
+def _smaller_installer(f):
+    """The files inside Bill Goodman's Smaller Installer (the Japanese Spelunx CD's
+    "スペランクスインストーラ"), or None if f isn't one. Its data fork is a Compact Pro archive
+    without the archive's 8-byte header, its directory first: given the header (and the fork
+    offsets moved past it), unar unpacks it. Names stay in Mac Roman as on an HFS disk."""
+    import shutil
+    import subprocess
+    import sys
+    import tempfile
+    import zlib
+    if f.type != b'APPL' or b'Smaller Installer' not in f.rsrc:
+        return None
+    found = _cpt_directory_end(f.data)
+    if found is None:
+        return None
+    end, offsets = found
+    unar = shutil.which('unar')
+    if unar is None:
+        raise ValueError('the game is inside its installer (a Compact Pro archive): install unar '
+                         '(The Unarchiver\'s command line) so the converter can unpack it')
+    d = bytearray(f.data)
+    for o in offsets:
+        d[o:o + 4] = struct.pack('>I', struct.unpack('>I', d[o:o + 4])[0] + 8)
+    d[:4] = struct.pack('>I', zlib.crc32(bytes(d[4:end])) ^ 0xFFFFFFFF)
+    tmp = tempfile.mkdtemp(prefix='osmoconv-')
+    try:
+        cpt = os.path.join(tmp, 'installer.cpt')
+        with open(cpt, 'wb') as out:
+            out.write(bytes([1, 1, 0, 0]) + struct.pack('>I', 8) + bytes(d))
+        forks = 'fork' if sys.platform == 'darwin' else 'visible'
+        subprocess.run([unar, '-q', '-e', 'macintosh', '-forks', forks, '-o', os.path.join(tmp, 'x'), cpt],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return read_folder(os.path.join(tmp, 'x'))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def read_volume(image_path):
     """Return a list of MacFile for every file on the HFS volume in image_path (a raw volume,
     a CD image with an Apple partition map, or a Disk Copy 4.2 image), in a folder of unpacked
-    Mac files, or in a StuffIt archive (unpacked with unar when it's installed)."""
+    Mac files, or in a StuffIt archive (unpacked with unar when it's installed). A game that
+    is still inside its installer on the disk (the Japanese Spelunx) is unpacked from it."""
     import os
     if os.path.isdir(image_path):
         return read_folder(image_path)
@@ -238,6 +307,12 @@ def read_volume(image_path):
     files = []
     for path, obj in _walk(vol, ()):
         files.append(MacFile(path, obj.type, obj.creator, bytes(obj.data), bytes(obj.rsrc)))
+    # (the Japanese CD also has demos of other games, one in the same kind of installer)
+    for f in files:
+        if f.type == b'APPL' and b'Smaller Installer' in f.rsrc and len(f.data) > 4:
+            inside = _smaller_installer(f)
+            if inside is not None and any(g.data[4:8] == b'STAK' for g in inside):
+                return inside
     return files
 
 
