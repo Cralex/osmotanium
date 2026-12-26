@@ -99,7 +99,7 @@ on its stage colour, white or black (Spelunx's intro).
 
 Movies come from movie files, named as the file, and from stacks: Spelunx keeps its movies in
 the `Spelunx` stack's resources, each numbered by its score's resource id, and plays them with
-`playMovie name, movieResource, id`. The converter names those `#<id>`.
+`playMovie name, movieResource, id`. The converter names those `#<id>`. `playMovie movieClose` only closes the open movie (the warp's closeStack).
 
 ## Picture windows
 
@@ -136,11 +136,14 @@ Spelunx 2.01 colours HyperCard's black-and-white cards with Symplex Systems' Hyp
 colour pictures form a layer over the card whose white shows the card through (`htLock bw`
 turns that round: the card's black over the colour). `htChangePict` replaces the layer,
 `htAddPict` draws a picture (or a colour icon, or part of TempBuf1, an offscreen copy) into it
-or into TempBuf1; a part running off its picture keeps its scale, and `noerase` leaves what the
-rest of the rectangle showed. Without `scale`, a source rectangle gives only the part's top-left, the part being the
-rectangle's size (the plant machine's and the toaster counter's strips). A named picture drawn without `scale` or a source rectangle keeps its size, its top-left at the
-rectangle's, cut off where it runs past it (Arwen's switches light the room with pictures a few
-pixels smaller than their buttons); a numbered one comes from the current stack or a stack in use,
+or into TempBuf1. From HTAddPict's code: it clips to the rectangle; without `scale` it draws
+the picture at its own size, its top-left at the rectangle's, moved up and left by a source
+rectangle's top-left (the plant machine's and the toaster counter's strips), and never centres
+it (Arwen's switches light the room with pictures a few pixels smaller than their buttons; the
+maturity meter shows a growing part of its bar). srcCopy replaces only where the picture lands,
+its white included (white shows the card); with `scale` the part is stretched to the rectangle,
+a part running off its picture keeping its scale, and `noerase` keeps what the rest of the
+rectangle showed (the telescope). A picture is named, or numbered: a numbered one comes from the current stack or a stack in use,
 as the Resource Manager would find it (none: nothing is drawn). `HTTB1TS dest, src` copies part of
 TempBuf1 to the screen only (the telescope's planet frames, Tumnus's x-ray view): the colour
 picture is unchanged, so a redraw there shows it again, and the x-ray viewer leaves no trail. `htLock true` holds the screen; `htLock false`/`forcefalse`
@@ -151,6 +154,8 @@ tdfBlend fades' timing is in HyperTint's main code, not readable here; tdfBlendN
 steps of 4 ticks. Effects on different rectangles play together; a second effect on the same
 rectangle is dropped. HyperCard sends `go` through the message path before going, and the
 stack's `on go` picks each move's effect (pan towards a turn, a blend otherwise).
+The Cave Builder's map (`xRectToClip`, a half-size copy of the screen) is in colour here, each
+pixel the average of four, as Cyan's own map is, and the map's room dot inverts colours.
 `xcToaster` (the colour toast game) is reimplemented from its code; `xCIcon3` and
 `xMCStamper` draw colour icons (`cicn`), and `deCurse "override"` sets a colour cursor
 (`crsr`) that stays until the next.
