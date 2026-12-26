@@ -156,7 +156,33 @@ def _strike(fonts, fam, size):
     return fonts[(fam, s)], size / s
 
 
+# Osaka's TrueType file, set for the Japanese edition: its pictures' text is Shift-JIS in Osaka
+# (font 16384), which QuickDraw drew from the font's outlines at sizes without a bitmap strike
+OSAKA = None
+OSAKA_FAMILY = 16384
+
+
+def _text_osaka(canvas, size, h, v, text, fg):
+    from PIL import Image, ImageDraw, ImageFont
+    f = ImageFont.truetype(OSAKA, max(1, size))
+    s = text.decode('cp932', 'replace')
+    asc, desc = f.getmetrics()
+    w = int(f.getlength(s)) + size * 2
+    im = Image.new('1', (w, asc + desc), 0)
+    d = ImageDraw.Draw(im)
+    d.fontmode = '1'
+    d.text((size, asc), s, font=f, fill=1, anchor='ls')
+    pix = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            if pix[x, y]:
+                canvas.set(h + x - size, v - asc + y, fg)
+
+
 def _text(canvas, fonts, fam, size, h, v, text, fg):
+    if fam == OSAKA_FAMILY and OSAKA:
+        _text_osaka(canvas, size, h, v, text, fg)
+        return
     font, k = _strike(fonts, fam, size)
     if font is None:
         return

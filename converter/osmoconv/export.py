@@ -460,6 +460,7 @@ class Exporter:
                               if f.data[4:8] == b'STAK' and f not in kept and f.name.strip() != 'Home']
         self.files = kept
         self.font_paths = list(font_paths)
+        macpict.OSAKA = macfonts.find_osaka(self.font_paths) if self.ed.japanese else None
         self.hypercard_paths = list(hypercard_paths)
         self.objs = []
         self.images = ImageStore()

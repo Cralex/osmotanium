@@ -115,7 +115,7 @@ sends `mouseDownInPicture name, loc`. A change to a window redraws only its area
 `xMap h, v` opens the cave map (PICT "Map") the same way, as a HyperCard palette: a title bar
 to drag it by (sending `moveMap`), a close box, and a `room` property that inverts a 6-pixel dot
 at a point of the map. The converter draws pictures of either PICT version: bitmaps, 1-bit
-PixMaps, rectangles, ovals, lines, and text in Apple's bitmap fonts. A picture made only of
+PixMaps, rectangles, ovals, lines, and text in Apple's bitmap fonts (and, for the Japanese edition, Osaka, as the telescope's planet names are). A picture made only of
 shapes and text also keeps them, and `xZoom` draws those at its scale, as QuickDraw draws a
 picture stretched.
 
@@ -138,10 +138,12 @@ turns that round: the card's black over the colour). `htChangePict` replaces the
 `htAddPict` draws a picture (or a colour icon, or part of TempBuf1, an offscreen copy) into it
 or into TempBuf1; a part running off its picture keeps its scale, and `noerase` leaves what the
 rest of the rectangle showed. Without `scale`, a source rectangle gives only the part's top-left, the part being the
-rectangle's size (the plant machine's and the toaster counter's strips). A named picture drawn without `scale` keeps its size and place, the
-rectangle showing that part of it; a numbered one comes from the current stack or a stack in use,
+rectangle's size (the plant machine's and the toaster counter's strips). A named picture drawn without `scale` or a source rectangle keeps its size, its top-left at the
+rectangle's, cut off where it runs past it (Arwen's switches light the room with pictures a few
+pixels smaller than their buttons); a numbered one comes from the current stack or a stack in use,
 as the Resource Manager would find it (none: nothing is drawn). `HTTB1TS dest, src` copies part of
-TempBuf1 to the screen (the telescope's planet frames, Tumnus's x-ray view). `htLock true` holds the screen; `htLock false`/`forcefalse`
+TempBuf1 to the screen only (the telescope's planet frames, Tumnus's x-ray view): the colour
+picture is unchanged, so a redraw there shows it again, and the x-ray viewer leaves no trail. `htLock true` holds the screen; `htLock false`/`forcefalse`
 shows it through the effects `htVisual` queued. From HTVisual's code, its arguments are effect,
 colour, rectangle, speed (0-300, 2 by default) and increment (pixels a step, 32 by default):
 a wipe, scroll or pan across a rectangle takes its width / increment steps of speed ticks. The
