@@ -34,6 +34,14 @@ class AboveCardFix:
 
 
 @dataclass
+class CardTopFix:
+    name: str
+    stack: str
+    where: str          # a card, as "card 48029"
+    rect: tuple         # the part of its picture drawn again above the lifted parts
+
+
+@dataclass
 class MovieFix:
     name: str
     movie: str
@@ -116,6 +124,12 @@ DATA_FIXES = [
     # went over his legs but under his belly. Draw them above the card picture
     AboveCardFix('a board dragged onto Osmo goes over all of him', 'CO.25', 'bkgd 51910 field 10'),
     AboveCardFix('a board dragged onto Osmo goes over all of him (second board)', 'CO.25', 'bkgd 51910 field 9'),
+    # ... but under his speech bubbles, which are in the same card pictures as his upper half:
+    # each bubble's rectangle (tail included, nothing of Osmo; from the cards' masks) is drawn
+    # again above the boards
+    CardTopFix("Osmo's speech bubbles stay above the boards", 'CO.25', 'card 48029', (149, 84, 424, 186)),
+    CardTopFix("Osmo's speech bubbles stay above the boards (alarm)", 'CO.25', 'card 45134', (149, 84, 456, 171)),
+    CardTopFix("Osmo's speech bubbles stay above the boards (hammer)", 'CO.25', 'card 46267', (146, 65, 386, 149)),
 ]
 
 MOVIE_FIXES = [
@@ -145,6 +159,10 @@ def apply_scripts(objs, stack_name, flag_visible, flag_above_card):
                 continue
             if isinstance(fx, AboveCardFix):
                 o.flags |= flag_above_card
+                report.append(f'fixed: {fx.name}')
+            elif isinstance(fx, CardTopFix):
+                o.flags |= flag_above_card
+                o.rect = fx.rect
                 report.append(f'fixed: {fx.name}')
             else:
                 was = bool(o.flags & flag_visible)
