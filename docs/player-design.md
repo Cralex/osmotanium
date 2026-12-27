@@ -143,10 +143,15 @@ it (Arwen's switches light the room with pictures a few pixels smaller than thei
 maturity meter shows a growing part of its bar). srcCopy replaces only where the picture lands,
 its white included (white shows the card); with `scale` the part is stretched to the rectangle,
 a part running off its picture keeping its scale, and `noerase` keeps what the rest of the
-rectangle showed (the telescope). A picture is named, or numbered: a numbered one comes from the current stack or a stack in use,
-as the Resource Manager would find it (none: nothing is drawn). `HTTB1TS dest, src` copies part of
-TempBuf1 to the screen only (the telescope's planet frames, Tumnus's x-ray view): the colour
-picture is unchanged, so a redraw there shows it again, and the x-ray viewer leaves no trail. `htLock true` holds the screen; `htLock false`/`forcefalse`
+rectangle showed (the telescope). A picture, named or numbered, comes from the current stack or a stack in use, as the Resource
+Manager would find it (none: nothing is drawn; the Start card's "black" is Nemo's, out of reach).
+`htChangePict` erases the colour picture to white and draws the new one at its own size at the
+top-left (from its code). `HTTB1TS dest, src` copies part of
+TempBuf1 to the screen only (from its code: a CopyBits into a port over the card window) (the telescope's planet frames, Tumnus's x-ray view): the colour
+picture is unchanged, so a redraw there shows it again, and the x-ray viewer leaves no trail. HTLock's keywords (from its code) set flags in HyperTint's globals: true/on and false/off
+count holds, forceFalse/forceOff clears them, BW/NoBW, Color/NoColor, VBL, colorMap and GoodClip
+flags; BW makes HyperTint draw the screen from its other buffer, which the game uses where the
+card's black must show over the colour (the Builder's lock, the planet device). `htLock true` holds the screen; `htLock false`/`forcefalse`
 shows it through the effects `htVisual` queued. From HTVisual's code, its arguments are effect,
 colour, rectangle, speed (0-300, 2 by default) and increment (pixels a step, 32 by default):
 a wipe, scroll or pan across a rectangle takes its width / increment steps, each lasting at
@@ -159,8 +164,9 @@ held for its drawing time at speed 0 on a 25 MHz 68040 (about 5 ticks for a whol
 blend, 2 for a copy: an estimate, the one part not in the code) or the speed if longer. Effects on different rectangles play together; a second effect on the same
 rectangle is dropped. HyperCard sends `go` through the message path before going, and the
 stack's `on go` picks each move's effect (pan towards a turn, a blend otherwise).
-The Cave Builder's map (`xRectToClip`, a half-size copy of the screen) is in colour here, each
-pixel the average of four, as Cyan's own map is, and the map's room dot inverts colours.
+The Cave Builder's map (`xRectToClip`, a half-size copy of the screen) is in colour here: from
+its code, a ditherCopy CopyBits into an offscreen world at the screen's depth, which averages
+the four pixels each new one replaces, and the map's room dot inverts colours.
 `xcToaster` (the colour toast game) is reimplemented from its code; `xCIcon3` and
 `xMCStamper` draw colour icons (`cicn`), and `deCurse "override"` sets a colour cursor
 (`crsr`) that stays until the next.
