@@ -27,6 +27,13 @@ class VisibleFix:
 
 
 @dataclass
+class AboveCardFix:
+    name: str
+    stack: str
+    where: str          # a background part, as "bkgd 51910 field 10": drawn above the card picture
+
+
+@dataclass
 class MovieFix:
     name: str
     movie: str
@@ -104,6 +111,11 @@ DATA_FIXES = [
     # after playing; the CD ships them the other way round
     VisibleFix('the doghouse wall starts without the X', 'CO.8', 'card 13468 button 4', False),
     VisibleFix('the paint can starts in the doghouse', 'CO.8', 'bkgd 13238 button 6', True),
+    # CD, CO.25's basement: the two boards are background fields, and Osmo's upper half is the
+    # card picture, which HyperCard draws over every background part; a board dragged onto him
+    # went over his legs but under his belly. Draw them above the card picture
+    AboveCardFix('a board dragged onto Osmo goes over all of him', 'CO.25', 'bkgd 51910 field 10'),
+    AboveCardFix('a board dragged onto Osmo goes over all of him (second board)', 'CO.25', 'bkgd 51910 field 9'),
 ]
 
 MOVIE_FIXES = [
@@ -112,7 +124,7 @@ MOVIE_FIXES = [
 ]
 
 
-def apply_scripts(objs, stack_name, flag_visible):
+def apply_scripts(objs, stack_name, flag_visible, flag_above_card):
     """Apply the script and data fixes to the converter's objects; returns report lines."""
     report = []
     for fx in FIXES:
@@ -128,7 +140,13 @@ def apply_scripts(objs, stack_name, flag_visible):
             report.append(f'fixed: {fx.name} ({n})')
     for fx in DATA_FIXES:
         for o in objs:
-            if o.stack is not None and o.stack >= 0 and o.where == f'{fx.stack} {fx.where}' and stack_name(o.stack) == fx.stack:
+            if not (o.stack is not None and o.stack >= 0 and o.where == f'{fx.stack} {fx.where}'
+                    and stack_name(o.stack) == fx.stack):
+                continue
+            if isinstance(fx, AboveCardFix):
+                o.flags |= flag_above_card
+                report.append(f'fixed: {fx.name}')
+            else:
                 was = bool(o.flags & flag_visible)
                 if was != fx.visible:
                     o.flags = (o.flags | flag_visible) if fx.visible else (o.flags & ~flag_visible)

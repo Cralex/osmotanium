@@ -48,6 +48,7 @@ F_READONLY = 256      # stack: on a locked disk (the CD), paint changes are lost
 F_SPARE = 512         # part: a spare slot after its layer's parts, for "Paste Button";
                       # card: a blank card after the stack's cards, for "New Card"
 F_SHAREDTEXT = 1024   # background field: one text on every card (HyperCard 2's sharedText)
+F_ABOVECARD = 2048    # background part drawn above the card picture (--fix-quirks only)
 SPARE_PARTS = 40      # spares for a background whose scripts paste buttons
 SPARE_CARDS = 50      # blank cards for a background whose scripts make new cards (the notebook)
 NFIELDS = 24
@@ -543,7 +544,7 @@ class Exporter:
                         self.add_movie(f'#{rid}', f.rsrc, rid)
                         named.add(f'#{rid}')
         if self.fix_quirks:
-            self.quirk_report += quirks.apply_scripts(self.objs, lambda h: self.objs[h].name, F_VISIBLE)
+            self.quirk_report += quirks.apply_scripts(self.objs, lambda h: self.objs[h].name, F_VISIBLE, F_ABOVECARD)
         # compile scripts once all objects exist
         for o in self.objs:
             if o.stack is not None:
