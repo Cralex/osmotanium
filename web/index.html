@@ -71,6 +71,8 @@
       <label class="file">HyperCard's sounds (1991 CD, optional): HyperCard or another edition's
         disk image, for the original Boing and Harpsichord.
         <input type="file" id="hypercard" multiple></label>
+      <label><input type="checkbox" id="fixquirks"> Fix the original's mistakes (see the README's
+        "Original behaviour that looks like a bug": the ones marked fixable)</label>
       <label><input type="checkbox" id="debug"> Debug player (writes a log to the save folder, for bug reports)</label>
     </details>
   </section>
@@ -164,6 +166,7 @@
   $('go').addEventListener('click', () => start({
     type: 'convert', image: $('image').files[0],
     fonts: [...$('fonts').files], hypercard: [...$('hypercard').files], debug: $('debug').checked,
+    fixQuirks: $('fixquirks').checked,
   }));
 
   // Testing (tools/webtest.py): ?test=<image url> converts that image and posts a report

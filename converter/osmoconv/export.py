@@ -1,12 +1,16 @@
 """Convert a game's disk image (Cosmic Osmo, Spelunx: games.py) into the player's data files.
 
 python -m osmoconv.export <disk image> <output dir> [--fonts <file or disk image>]...
+                         [--hypercard <file or disk image>]... [--fix-quirks]
        python -m osmoconv.export --version
-                         [--hypercard <file or disk image>]...
 
 --fonts adds Apple's bitmap fonts (Chicago, Geneva, Monaco...) from the player's own copy: a
 System file or font suitcase (its resource fork is read), or a classic Mac disk image holding
 them. Without it, stand-ins shipped with the converter are used (fonts_data/CREDITS.md).
+
+--fix-quirks corrects the mistakes in Cyan's scripts the README lists as original behaviour, plus
+the floppy's painted X and the professor's blank frame (quirks.py). Without it, the game is
+converted as it shipped.
 
 --hypercard gives HyperCard's own sounds (Boing, Harpsichord) to a disk that lacks them (the
 first CD release played them from HyperCard 1.2.5): HyperCard itself, or another Cosmic Osmo
@@ -26,6 +30,7 @@ from . import fonts as macfonts
 from . import pict as macpict
 from . import games
 from . import version as osmover
+from . import quirks
 from . import clib, compiler, director, dirrender, disk, notes, rsrc, sound, stack as hcstack, synth, vmspec
 
 MAGIC = 0x4F4D534F      # 'OSMO'
@@ -444,7 +449,9 @@ def part_flags(p):
 
 
 class Exporter:
-    def __init__(self, image_path, font_paths=(), hypercard_paths=()):
+    def __init__(self, image_path, font_paths=(), hypercard_paths=(), fix_quirks=False):
+        self.fix_quirks = fix_quirks
+        self.quirk_report = []
         self.files = disk.read_volume(image_path)
         # The first CD release has the game twice, with 11 kHz sound (VideoWorks movies) and
         # 22 kHz; its launcher picks 22 kHz on any Mac with over 1 MB free, so use that one.
@@ -535,6 +542,8 @@ class Exporter:
                     if f'#{rid}' not in named:
                         self.add_movie(f'#{rid}', f.rsrc, rid)
                         named.add(f'#{rid}')
+        if self.fix_quirks:
+            self.quirk_report += quirks.apply_scripts(self.objs, lambda h: self.objs[h].name, F_VISIBLE)
         # compile scripts once all objects exist
         for o in self.objs:
             if o.stack is not None:
@@ -1019,6 +1028,8 @@ class Exporter:
         """A movie file's movie (its resource fork), or the one numbered base in a stack's."""
         try:
             mv = director.parse(fork, base)
+            if self.fix_quirks:
+                self.quirk_report += quirks.apply_movie(name, mv)
         except Exception as e:      # a damaged movie should not stop the conversion
             print(f'movie {name}: {e!r}')
             return
@@ -1139,7 +1150,7 @@ class Exporter:
         w = Writer()
         # magic, data version and the converter's version start every osmo.dat (version.py)
         w.ints([MAGIC, DATA_VERSION])
-        w.str(osmover.describe())
+        w.str(osmover.describe() + (', quirks fixed' if self.fix_quirks else ''))
         # the game and edition: the player checks the game is its own, and keeps the edition's
         # state apart (data version 6 on)
         w.str(self.ed.game)
@@ -1275,17 +1286,24 @@ class Exporter:
               f'movies: {len(self.movies)} ({sum(len(f) for _, f in self.movies)} frames), '
               f'tunes: {len(self.tunes)}, clips: {len(self.clips)}')
         print(f'unsupported statements: {len(self.code.unsupported)}')
+        if self.fix_quirks:
+            for line in self.quirk_report or ['fix-quirks: none of the fixes apply to this release']:
+                print(line)
 
 
 def main(argv):
     fonts = []
     hypercard = []
+    fix_quirks = False
     args = []
     i = 0
     while i < len(argv):
         if argv[i] == '--fonts' and i + 1 < len(argv):
             fonts.append(argv[i + 1])
             i += 2
+        elif argv[i] == '--fix-quirks':
+            fix_quirks = True
+            i += 1
         elif argv[i] == '--hypercard' and i + 1 < len(argv):
             hypercard.append(argv[i + 1])
             i += 2
@@ -1300,7 +1318,7 @@ def main(argv):
         print(__doc__)
         return 2
     print(f'Osmotanium {osmover.describe()}')
-    ex = Exporter(argv[0], fonts, hypercard)
+    ex = Exporter(argv[0], fonts, hypercard, fix_quirks)
     ex.run()
     ex.write(argv[1])
     ex.report()

@@ -55,7 +55,8 @@ for that edition into the same folder: `Osmo.ags` and `acsetup.cfg` go next to `
 
 Options: `--fonts` uses Apple's own fonts (see [Fonts](#fonts)). For the 1991 CD,
 `--hypercard` with HyperCard or another edition's disk image, if you have one, gives
-HyperCard's own Boing and Harpsichord sounds.
+HyperCard's own Boing and Harpsichord sounds. `--fix-quirks` corrects the mistakes in Cyan's
+scripts that the next section marks as fixable, instead of keeping the game exactly as it shipped.
 
 ### The latest changes
 
@@ -137,36 +138,39 @@ Autosave to Never (Options → Misc).
 ## Original behaviour that looks like a bug
 
 The player runs Cyan's own HyperCard scripts, so it keeps their quirks. Each of these
-comes from the game's scripts or artwork, not from the port:
+comes from the game's scripts or artwork, not from the port. The ones marked **(fixable)** are
+mistakes in the scripts (or, for the X and the professor, in the shipped data), which the
+converter corrects when given `--fix-quirks`; the converter lists the fixes it made.
 
-- **The floppy bass keeps playing after its song ends** (living room, CO.1). The script
+- **The floppy bass keeps playing after its song ends** (living room, CO.1). **(fixable)** The script
   loops the bass animation until you click; only a click stops it. The CD version stops
   it when the music ends.
-- **Moving the match to the top-left corner blows up a bone** (doghouse, CD). Bones that
+- **Moving the match to the top-left corner blows up a bone** (doghouse, CD). **(fixable)** Bones that
   aren't laid out, or that the dog has eaten, are hidden in that corner, and the script
   doesn't check whether a bone is visible.
-- **The match can't be put away with a click** (doghouse, CD). The script only checks the
+- **The match can't be put away with a click** (doghouse, CD). **(fixable)** The script only checks the
   mouse button after thousands of passes through a loop (two nested loops share a counter),
   so you have to hold the button down until it comes round: about 17 seconds here, and longer
   on the Macs of the time. Its cursor animation also stops after the first few frames for
   the same reason. Moving the match over a bone (or the top-left corner) ends it too.
-- **The X is already painted on the doghouse wall** (floppy, CO.8). The floppy was shipped
+- **The X is already painted on the doghouse wall** (floppy, CO.8). **(fixable)** The floppy was shipped
   with the X showing; on the CD it's hidden until you use the paint can.
 - **The Mac is on again when you come back** (floppy, CO.5). The doorway, the phone and
   the close-ups all return to the room view with the Mac switched on.
-- **The light switch flashes twice on one click** (CD, CO.11). It flashes while the button
+- **The light switch flashes twice on one click** (CO.11). **(fixable)** It flashes while the button
   is held, and once more on release; a normal click is still held when the script starts.
 - **The tape recorder starts with a recording on it** (floppy and 1991 CD; the 1993 CD's is
   blank). The 1991 CD's is a few snare and bongo hits. The difference is in the disk images
   themselves.
 - **Turning a page shows the old page again before the new one fades in** (1991 CD, CO.15).
+  **(fixable)**
   Its page-turn movie ends without movieNoUpdate, so HyperCard redraws the card before the
   dissolve; the 1993 CD added it, keeping the turned page on screen.
 - **One baby Osmo's nose honks at two pitches** (1991 CD, CO.15's family page, the bottom-right
-  baby). Its script says `play nosehonk1 tempo c5` with the tempo's number missing, so the
+  baby). **(fixable)** Its script says `play nosehonk1 tempo c5` with the tempo's number missing, so the
   press plays the honk at its recorded pitch (middle C) and the release an octave higher. The 1993 CD
   added the tempo.
-- **The professor's face goes blank for a moment when you beat him** (CD, CO.25). Right after
+- **The professor's face goes blank for a moment when you beat him** (CD, CO.25). **(fixable)** Right after
   the coffee splash, one frame of his losing animation has his head and nose but no eyes or
   mouth.
 - **The Morse key sounds like Osmo's nose** (CO.13). It plays the same sound.
@@ -174,21 +178,23 @@ comes from the game's scripts or artwork, not from the port:
   moves the left fish and then the right one.
 - **The birds fly away before their song ends** (weathervane, CD). The song plays in the
   background while the shorter movie runs.
-- **The throne room's violin and trumpet songs stop early** (1993 CD, CO.21). The disc has 7
-  parts of each, but both music buttons' scripts stop after part 5. On the 1991 CD, the
-  right-hand button plays all 7.
+- **The throne room's violin and trumpet songs stop early** (CD, CO.21). **(fixable)** The disc has 7
+  parts of each, but the music buttons' scripts stop after part 5 (on the 1991 CD, the
+  right-hand button plays all 7).
 - **The elevator car in the hole changes as it stops** (CO.25). That's its door sliding open,
   seen through the hole.
 - **A board dragged onto Osmo goes over his hips but under his belly** (CO.25). The boards
   belong to the background, which HyperCard always draws beneath the card's picture.
-- **A radio station goes quiet for a moment now and then** (CO.22's kit radio). The station
-  buttons name 17 and 19 parts for songs the disc has only 16 and 18 parts of.
+- **A radio station goes quiet for a moment now and then** (CD, CO.22's radio). **(fixable)** A
+  station starts its song at a random part, and the radio adds one before playing; when the
+  random part is the last, it asks for one past the end, which doesn't exist, and is silent
+  for that part's turn.
 - **The background behind the secretary shifts slightly** (CO.7). The animation brings its
   own copy of that part of the picture, and the copy differs by a few pixels.
 - **Ship Chip Lander's attract mode always shows the rocket** (CD arcade machine). The game
   itself flies the ship of the chip in the socket, but the demo between games is a recorded
   animation of the rocket, the first chip's ship.
-- **Stepping back to the seed machine can play two transitions** (Spelunx, Arwen). The views
+- **Stepping back to the seed machine can play two transitions** (Spelunx, Arwen). **(fixable)** The views
   either side return to the card you left from. If that was the machine's own card while a
   plant grows, the machine's background then dissolves on to the card showing the plant.
 - **The gas display jumps back when you touch the voltage slider** (Spelunx, Nemo). The arrows
@@ -358,7 +364,8 @@ Copy `tools-env.example.sh` to `tools-env.sh` and set its paths first.
   and opens the one you pick in ScummVM, with your usual save folder and pixel-perfect scaling.
   `tools/play.sh setup <disk image> [--fonts ...]` converts a disk into its play folder with the
   player from `build/vm` (add `release` before the image for the release player), and
-  `tools/play.sh refresh` sets every folder up again the same way after changes.
+  `tools/play.sh refresh` sets every folder up again the same way after changes. With
+  `--fix-quirks` the folder is `build/play-<edition>-fixed`, beside the faithful one.
 - `tools/runtest.sh <folder> [seconds]` runs the player in ScummVM from `<folder>/game` (the
   player plus converted data) with a script of test steps in `osmo.autotest` (`wait`, `click`,
   `go <stack> <card id>`, `shot`, `key`, `global`, `quit`...: see `player/src/PlayerGlobal.asc`),

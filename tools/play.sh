@@ -3,9 +3,11 @@
 #
 #   tools/play.sh                     list the play folders (build/play-*) and pick one
 #   tools/play.sh spelunx1            play build/play-spelunx1 (or give any folder)
-#   tools/play.sh setup [release] <disk image> [converter options: --fonts, --hypercard]
+#   tools/play.sh setup [release] <disk image> [converter options: --fonts, --hypercard,
+#                                     --fix-quirks]
 #                                     convert the image into build/play-<edition>[-release]
-#                                     and put in the player from build/vm (tools/cibuild.sh)
+#                                     (-fixed with --fix-quirks) and put in the player from
+#                                     build/vm (tools/cibuild.sh)
 #   tools/play.sh refresh             set up every play folder again the same way (after
 #                                     converter changes or new players)
 #
@@ -30,7 +32,8 @@ try:
         n = struct.unpack_from('<i', b, pos)[0]
         s.append(b[pos + 4:pos + 3 + n].decode('cp1252'))
         pos += 4 + n
-    print(f'{s[2]}, {s[3]}, data {ver}' if ver >= 6 else f'Cosmic Osmo (old data {ver}: set up again)')
+    fixed = ', quirks fixed' if s[0].endswith('quirks fixed') else ''
+    print(f'{s[2]}, {s[3]}, data {ver}{fixed}' if ver >= 6 else f'Cosmic Osmo (old data {ver}: set up again)')
 except Exception:
     print('no game data')
 EOF
@@ -56,10 +59,11 @@ $(sed 1d "$tmp/source")
 EOF2
   img="$1"; shift
   PYTHONPATH="$here/converter" "$py" -m osmoconv.export "$img" "$tmp/data" "$@" > "$tmp/log" 2>&1 || true
-  grep -E '^(game|edition|unsupported)' "$tmp/log" || true
+  grep -E '^(game|edition|unsupported|fixed|fix-quirks)' "$tmp/log" || true
   ed=$(sed -n 's/^edition: \([a-z0-9]*\).*/\1/p' "$tmp/log")
   [ -n "$ed" ] && [ -f "$tmp/data/osmo.dat" ] || { echo "conversion failed:"; tail -5 "$tmp/log"; return 1; }
   dir="$here/build/play-$ed"; [ "$kind" = release ] && dir="$dir-release"
+  case " $* " in *" --fix-quirks "*) dir="$dir-fixed" ;; esac
   ags="$here/build/vm/$kind-$ed/Data"
   [ -f "$ags/Osmo.ags" ] || { echo "no $kind-$ed player in build/vm: run tools/cibuild.sh $kind-$ed"; return 1; }
   mkdir -p "$dir"

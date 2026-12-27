@@ -18,14 +18,14 @@ DATA = ('osmo.dat', 'osmoimg.dat', 'osmomov.dat', 'audio.vox')
 _ex = None
 
 
-def convert(image, fonts=(), hypercard=()):
+def convert(image, fonts=(), hypercard=(), fix_quirks=False):
     """Convert the image; returns the edition's id ('cd', 'spelunx1'...: games.py)."""
     global _ex
     t = time.time()
     print(f'Osmotanium {version.describe()}')
     if os.path.exists(OUT):
         shutil.rmtree(OUT)
-    ex = export.Exporter(image, list(fonts), list(hypercard))
+    ex = export.Exporter(image, list(fonts), list(hypercard), fix_quirks)
     print('Reading the game...')
     ex.run()
     print('Writing the data...')

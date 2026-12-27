@@ -1,5 +1,5 @@
 // The web converter's worker (a module worker): runs the converter in Pyodide, away from the page.
-// The page sends {type: 'convert', image: File, fonts: [File], hypercard: [File], debug, hashes};
+// The page sends {type: 'convert', image: File, fonts: [File], hypercard: [File], debug, fixQuirks, hashes};
 // the worker answers with {type: 'log'}, {type: 'status'}, then {type: 'done', zip, name, edition}
 // or {type: 'error'}. site.json (written by tools/build-web.sh) names everything it loads.
 
@@ -43,7 +43,7 @@ async function convert(msg) {
   const conv = pyodide.pyimport('convert');
   status('Converting (a minute or a few)...');
   const edition = conv.convert(mount(msg.image), (msg.fonts || []).map(mount),
-    (msg.hypercard || []).map(mount));
+    (msg.hypercard || []).map(mount), !!msg.fixQuirks);
   const key = msg.debug ? `${edition}-debug` : edition;
   const player = site.players[key];
   if (!player) throw new Error(`This site has no player for ${conv.folder(edition)} (${key}) yet.`);
@@ -57,7 +57,7 @@ async function convert(msg) {
   pyodide.FS.unlink('/tmp/game.zip');
   pyodide.FS.unlink('/tmp/player.zip');
   conv.destroy();
-  const name = `${conv.folder(edition)}${msg.debug ? ' debug' : ''} (Osmotanium ${site.version}).zip`;
+  const name = `${conv.folder(edition)}${msg.fixQuirks ? ' fixed' : ''}${msg.debug ? ' debug' : ''} (Osmotanium ${site.version}).zip`;
   post({ type: 'done', zip, name, edition, hashes }, [zip.buffer]);
 }
 
