@@ -56,7 +56,7 @@ for that edition into the same folder: `Osmo.ags` and `acsetup.cfg` go next to `
 Options: `--fonts` uses Apple's own fonts (see [Fonts](#fonts)). For the 1991 CD,
 `--hypercard` with HyperCard or another edition's disk image, if you have one, gives
 HyperCard's own Boing and Harpsichord sounds. `--fix-quirks` corrects the mistakes in Cyan's
-scripts that the next section marks as fixable, instead of keeping the game exactly as it shipped.
+scripts (and a few in the data) that the next section marks as fixable, instead of keeping the game exactly as it shipped.
 
 ### The latest changes
 
@@ -139,8 +139,9 @@ Autosave to Never (Options → Misc).
 
 The player runs Cyan's own HyperCard scripts, so it keeps their quirks. Each of these
 comes from the game's scripts or artwork, not from the port. The ones marked **(fixable)** are
-mistakes in the scripts (or, for the X and the professor, in the shipped data), which the
-converter corrects when given `--fix-quirks`; the converter lists the fixes it made.
+mistakes in the scripts (or, for the X and the professor, in the shipped data; for the boards
+on Osmo, HyperCard's drawing order), which the converter corrects when given `--fix-quirks`;
+the converter lists the fixes it made.
 
 - **The floppy bass keeps playing after its song ends** (living room, CO.1). **(fixable)** The script
   loops the bass animation until you click; only a click stops it. The CD version stops
@@ -183,8 +184,9 @@ converter corrects when given `--fix-quirks`; the converter lists the fixes it m
   right-hand button plays all 7).
 - **The elevator car in the hole changes as it stops** (CO.25). That's its door sliding open,
   seen through the hole.
-- **A board dragged onto Osmo goes over his hips but under his belly** (CO.25). The boards
-  belong to the background, which HyperCard always draws beneath the card's picture.
+- **A board dragged onto Osmo goes over his hips but under his belly** (CD, CO.25). **(fixable)**
+  The boards belong to the background, and Osmo's upper half is the card's picture, which
+  HyperCard always draws over the background's parts. The fix draws the boards above it.
 - **A radio station goes quiet for a moment now and then** (CD, CO.22's radio). **(fixable)** A
   station starts its song at a random part, and the radio adds one before playing; when the
   random part is the last, it asks for one past the end, which doesn't exist, and is silent

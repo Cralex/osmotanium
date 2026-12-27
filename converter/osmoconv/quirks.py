@@ -2,8 +2,8 @@
 
 By default the converter keeps the games as they shipped, quirks included (README, "Original
 behaviour that looks like a bug"). With --fix-quirks it corrects the ones that are mistakes in
-the scripts, plus two pieces of shipped data. Each fix names the stack it is in and the exact
-text (or object) it replaces, so it applies to whichever releases have that text and leaves
+the scripts, plus a few in the shipped data and CO.25's boards (drawn above the card picture).
+Each fix names the stack it is in and the exact text (or object) it replaces, so it applies to whichever releases have that text and leaves
 the others alone; the converter reports what it changed.
 """
 from dataclasses import dataclass
