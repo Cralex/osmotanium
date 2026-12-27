@@ -186,7 +186,8 @@ the converter lists the fixes it made.
   seen through the hole.
 - **A board dragged onto Osmo goes over his hips but under his belly** (CD, CO.25). **(fixable)**
   The boards belong to the background, and Osmo's upper half is the card's picture, which
-  HyperCard always draws over the background's parts. The fix draws the boards above it.
+  HyperCard always draws over the background's parts. The fix draws the boards above it, and
+  his speech bubbles, in the same pictures, above the boards.
 - **A radio station goes quiet for a moment now and then** (CD, CO.22's radio). **(fixable)** A
   station starts its song at a random part, and the radio adds one before playing; when the
   random part is the last, it asks for one past the end, which doesn't exist, and is silent
