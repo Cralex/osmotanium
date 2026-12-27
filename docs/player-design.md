@@ -149,9 +149,14 @@ TempBuf1 to the screen only (the telescope's planet frames, Tumnus's x-ray view)
 picture is unchanged, so a redraw there shows it again, and the x-ray viewer leaves no trail. `htLock true` holds the screen; `htLock false`/`forcefalse`
 shows it through the effects `htVisual` queued. From HTVisual's code, its arguments are effect,
 colour, rectangle, speed (0-300, 2 by default) and increment (pixels a step, 32 by default):
-a wipe, scroll or pan across a rectangle takes its width / increment steps of speed ticks. The
-tdfBlend fades' timing is in HyperTint's main code, not readable here; tdfBlendN is taken as N
-steps of 4 ticks. Effects on different rectangles play together; a second effect on the same
+a wipe, scroll or pan across a rectangle takes its width / increment steps, each lasting at
+least speed ticks (HyperTint's effect loop waits for them from the start of a step). The
+tdfBlend fades are tables in HyperTint's main code (TDF1-TDF13): each frame redraws the cells of
+a 3x3, 4x4 or 8x4 pattern, copying the new picture's pixel or moving it 1/8, 1/4, 1/2, 3/4 or 7/8
+of the way there (tdfBlend7, a move's fade, is a 3-frame ordered dissolve; tdfBlend2 three
+whole-screen blends). The player shows each frame as a blend of the share it has brought in,
+held for its drawing time at speed 0 on a 25 MHz 68040 (about 5 ticks for a whole-screen
+blend, 2 for a copy: an estimate, the one part not in the code) or the speed if longer. Effects on different rectangles play together; a second effect on the same
 rectangle is dropped. HyperCard sends `go` through the message path before going, and the
 stack's `on go` picks each move's effect (pan towards a turn, a blend otherwise).
 The Cave Builder's map (`xRectToClip`, a half-size copy of the screen) is in colour here, each

@@ -101,7 +101,7 @@ FUNCTIONS = [
     'there', 'isa', 'tool', 'version', 'number', 'target', 'systemversion',
     'heapspace', 'shorttarget', 'convertdate', 'longversion',
     'sin', 'cos', 'tan', 'atan', 'exp', 'ln', 'msgtext', 'abbrevdate', 'longdate',
-    'selectedloc', 'selectedtext',
+    'selectedloc', 'selectedtext', 'stacksinuse',
 ]
 
 # Object and global properties (GETPROP/SETPROP).

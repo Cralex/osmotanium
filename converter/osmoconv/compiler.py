@@ -27,7 +27,7 @@ THE_FUNCTION_NAMES = {'ticks': 'ticks', 'tick': 'ticks', 'seconds': 'seconds', '
                       'abbr date': 'date', 'short time': 'time', 'long time': 'time',
                       'target': 'target', 'short target': 'shorttarget', 'long target': 'target',
                       'systemversion': 'systemversion', 'heapspace': 'heapspace',
-                      'selectedloc': 'selectedloc', 'selectedtext': 'selectedtext',
+                      'selectedloc': 'selectedloc', 'selectedtext': 'selectedtext', 'stacksinuse': 'stacksinuse',
                       'stackspace': 'heapspace', 'diskspace': 'heapspace', 'freesize': 'heapspace'}
 
 
