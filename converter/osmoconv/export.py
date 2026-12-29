@@ -952,9 +952,10 @@ class Exporter:
         KanjiTalk drew Japanese text in a Roman font with the system's Japanese font)."""
         path = macfonts.find_osaka(self.font_paths)
         if path is None:
-            raise ValueError('the Japanese edition needs the Osaka font to draw its text: give it '
-                             'with --fonts <Osaka.ttf> (macOS has one, which the converter finds '
-                             'by itself on a Mac)')
+            raise ValueError('the Japanese edition needs the Osaka font to draw its text: give '
+                             'Osaka.ttf with --fonts, or on the web converter as one of Apple\'s '
+                             'fonts (macOS has it: Font Book\'s File > Show in Finder shows where; '
+                             'the command-line converter finds it by itself on a Mac)')
         chars = set()
         sizes = {9, 12}
         for o in self.objs:

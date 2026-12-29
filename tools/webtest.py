@@ -30,6 +30,7 @@ def main():
     ap.add_argument('image', nargs='?')
     ap.add_argument('--serve', action='store_true', help='only serve the site, to open in a browser')
     ap.add_argument('--debug', action='store_true', help='ask for the debug player')
+    ap.add_argument('--font', help="a font file to give as \"Apple's fonts\" (Osaka.ttf for the Japanese edition)")
     ap.add_argument('--compare', help='a native conversion of the same image')
     ap.add_argument('--save', help='keep the zip the page made')
     ap.add_argument('--timeout', type=int, default=1200)
@@ -61,8 +62,9 @@ def main():
             pass
 
         def do_GET(self):
-            if urllib.parse.urlparse(self.path).path == '/test-image':
-                with open(image, 'rb') as f:
+            what = urllib.parse.urlparse(self.path).path
+            if what in ('/test-image', '/test-font') and (what == '/test-image' or a.font):
+                with open(image if what == '/test-image' else a.font, 'rb') as f:
                     data = f.read()
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/octet-stream')
@@ -90,6 +92,8 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     name = urllib.parse.quote(os.path.basename(image))
     url = f'http://127.0.0.1:{a.port}/index.html?test=/test-image%3Fname%3D{name}&debug={int(a.debug)}&save={int(bool(a.save))}'
+    if a.font:
+        url += '&font=/test-font%3Fname%3D' + urllib.parse.quote(urllib.parse.quote(os.path.basename(a.font)))
     profile = tempfile.mkdtemp(prefix='webtest-chrome-')
     chrome = subprocess.Popen([a.chrome, '--headless=new', f'--user-data-dir={profile}',
                                '--no-first-run', '--disable-extensions']

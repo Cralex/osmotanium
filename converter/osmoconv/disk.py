@@ -196,17 +196,20 @@ def read_folder(root):
     return files
 
 
-def _unstuff(sit_path):
-    """Unpack a StuffIt archive with unar (The Unarchiver's command line) into a temporary
-    folder and return its MacFiles; ValueError if unar isn't installed."""
+def _unstuff(sit_path, raw):
+    """The MacFiles in a StuffIt archive: unpacked here (archives.py), or, for a StuffIt
+    method it doesn't know, by unar (The Unarchiver's command line) if it's installed."""
     import shutil
     import subprocess
     import sys
     import tempfile
-    unar = shutil.which('unar')
-    if unar is None:
-        raise ValueError('this is a StuffIt archive: unpack it first (The Unarchiver, unar or '
-                         'StuffIt Expander), then give the converter the unpacked folder')
+    from . import archives
+    try:
+        return [MacFile(*f) for f in archives.read_stuffit(raw)]
+    except ValueError:
+        unar = shutil.which('unar')
+        if unar is None or sit_path is None:
+            raise
     tmp = tempfile.mkdtemp(prefix='osmoconv-')
     try:
         forks = 'fork' if sys.platform == 'darwin' else 'visible'
@@ -245,26 +248,29 @@ def _cpt_directory_end(d):
     return p, offsets
 
 
-def _smaller_installer(f):
+def _smaller_installer(f, use_unar=False):
     """The files inside Bill Goodman's Smaller Installer (the Japanese Spelunx CD's
     "スペランクスインストーラ"), or None if f isn't one. Its data fork is a Compact Pro archive
-    without the archive's 8-byte header, its directory first: given the header (and the fork
-    offsets moved past it), unar unpacks it. Names stay in Mac Roman as on an HFS disk."""
+    without the archive's 8-byte header, its directory first (archives.py unpacks it). With
+    use_unar, unar does instead, given the header and the fork offsets moved past it (to
+    check archives.py against). Names stay in Mac Roman as on an HFS disk."""
     import shutil
     import subprocess
     import sys
     import tempfile
     import zlib
+    from . import archives
     if f.type != b'APPL' or b'Smaller Installer' not in f.rsrc:
         return None
     found = _cpt_directory_end(f.data)
     if found is None:
         return None
+    if not use_unar:
+        return [MacFile(*g) for g in archives.read_compact_pro(f.data)]
     end, offsets = found
     unar = shutil.which('unar')
     if unar is None:
-        raise ValueError('the game is inside its installer (a Compact Pro archive): install unar '
-                         '(The Unarchiver\'s command line) so the converter can unpack it')
+        raise ValueError('unar (The Unarchiver\'s command line) isn\'t installed')
     d = bytearray(f.data)
     for o in offsets:
         d[o:o + 4] = struct.pack('>I', struct.unpack('>I', d[o:o + 4])[0] + 8)
@@ -285,17 +291,19 @@ def _smaller_installer(f):
 def read_volume(image_path):
     """Return a list of MacFile for every file on the HFS volume in image_path (a raw volume,
     a CD image with an Apple partition map, or a Disk Copy 4.2 image), in a folder of unpacked
-    Mac files, or in a StuffIt archive (unpacked with unar when it's installed). A game that
-    is still inside its installer on the disk (the Japanese Spelunx) is unpacked from it."""
+    Mac files, or in a StuffIt archive (archives.py). A game that is still inside its installer
+    on the disk (the Japanese Spelunx) is unpacked from it."""
     import os
     if os.path.isdir(image_path):
         return read_folder(image_path)
     with open(image_path, 'rb') as f:
         raw = f.read()
     if raw[:4] == b'SIT!' and raw[10:14] == b'rLau':
-        return _unstuff(image_path)
+        return _unstuff(image_path, raw)
     _check_format(raw)
     raw = _macbinary(raw) or raw
+    if raw[:4] == b'SIT!' and raw[10:14] == b'rLau':
+        return _unstuff(None, raw)
     _check_format(raw)
     raw = _disk_copy_42(raw) or _raw_sectors(raw) or _dmg(raw) or raw
     if raw[0x400:0x402] != b'BD' and raw[0x200:0x202] != b'PM' and raw[:2] != b'ER':

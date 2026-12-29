@@ -70,6 +70,8 @@ python3 tools/webtest.py /tmp/site "Cosmic Osmo CD.iso" --compare out/cd
 ```
 
 `webtest.py` serves the site, converts the image in headless Chrome and compares the files with
-a native conversion (`--compare`); `--debug` takes the debug player, `--save` keeps the zip.
+a native conversion (`--compare`); `--debug` takes the debug player, `--save` keeps the zip, and
+`--font` gives a font file (the Japanese Spelunx needs `Osaka.ttf`; give the native conversion
+the same one).
 The browser's output should be identical to the native converter's: if it isn't, something
 depends on the Python or library version (Pyodide's Python and Pillow lag behind).

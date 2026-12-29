@@ -2,34 +2,45 @@
 
 Play Cyan's HyperCard games in [ScummVM](https://www.scummvm.org), from your own copy.
 Osmotanium converts the game on your disk image into data for a small card player that runs in
-an engine ScummVM already supports (AGS). It starts with *Cosmic Osmo and the Worlds Beyond the
-Mackerel* (Cyan, 1989): the floppy and both CD releases, with their sounds, music and
-MacroMind Director animations.
+an engine ScummVM already supports (AGS). It plays two of them, with their sounds, music and
+MacroMind Director animations: *Cosmic Osmo and the Worlds Beyond the Mackerel* (Cyan, 1989),
+the floppy and both CD releases; and *Spelunx and the Caves of Mr. Seudo* (Cyan, 1991), the
+black-and-white original, the colour version and the Japanese CD.
 
 No game data is included, and none is ever uploaded: you convert your own copy.
 
 > **How this was made.** The code, the automated testing and this documentation were done by
 > an AI (Claude, Anthropic's model, working in Claude Code). The playtesting was done by a
-> person, [Cralex](https://github.com/Cralex), who played all three editions, reported what
-> was wrong and checked the fixes. Osmotanium isn't affiliated with Cyan.
+> person, [Cralex](https://github.com/Cralex), who played the editions, reported what was
+> wrong and checked the fixes. Osmotanium isn't affiliated with Cyan.
 
 ## Playing
 
 You need ScummVM 2.6.1 or later and a disk image of one of these:
 
-| Edition | Player |
-|---|---|
-| Floppy (version 1.6, 1992) | `floppy` |
-| CD (version 1.2, 1993) | `cd` |
-| CD (1991, HyperCard 1.x stacks) | `cd1991` |
+| Game | Edition | Player |
+|---|---|---|
+| Cosmic Osmo | Floppy (version 1.6, 1992) | `floppy` |
+| Cosmic Osmo | CD (version 1.2, 1993) | `cd` |
+| Cosmic Osmo | CD (1991, HyperCard 1.x stacks) | `cd1991` |
+| Spelunx | 1.0 (1991, black and white, floppy) | `spelunx1` |
+| Spelunx | 2.01 (1993, colour, a StuffIt archive) | `spelunx2` |
+| Spelunx | 2.01J (1995, the Japanese CD, colour) | `spelunx2j` |
 
 The converter tells the editions apart by their contents, and reads the usual image formats
 whatever their names: a plain image (`.iso`, `.toast`, `.img`, `.hfs`, a dump of your own disc
 or floppy), a raw CD dump with 2352-byte sectors (`.bin` or `.mdf`; choose the `.bin`, not the
 `.cue`), a `.dmg` (compressed or not), a Disk Copy 4.2 floppy image, or any of these in a
-MacBinary wrapper. Unpack archives (`.sit`, `.zip`, `.7z`) first. Disk Copy 6 compressed images
-aren't readable: use an uncompressed copy. The 1989 original floppy and the 1990 CD haven't
+MacBinary wrapper. A classic StuffIt archive (`.sit`, as Spelunx 2.01 came) is read as it
+is; unpack other archives (`.zip`, `.7z`) first. On the Japanese Spelunx CD the game is still
+inside its installer, and the converter unpacks it from there. Disk Copy 6 compressed images
+aren't readable: use an uncompressed copy. Osmo's 1989 original floppy and 1990 CD haven't
 been tried.
+
+**The Japanese Spelunx needs the Osaka font** to draw its text, as KanjiTalk did. On a Mac, the
+command-line converter finds macOS's own copy. Otherwise, give an `Osaka.ttf` with `--fonts`
+(or, on the web converter, under *More options* → *Apple's fonts*). On a Mac, Font Book shows
+where it is: select Osaka and choose *File → Show in Finder*.
 
 ### In your browser
 
@@ -70,11 +81,11 @@ release, convert again with that release.
 ### Add it to ScummVM
 
 In ScummVM, choose **Add Game…** and pick the game folder. ScummVM lists it as an unknown AGS
-game ("Cosmic Osmo (CD)", "Cosmic Osmo (CD 1991)" or "Cosmic Osmo (Floppy)"); that's expected,
-so play it anyway. Each edition has its own save folder, so keep each one in its own folder and
+game ("Cosmic Osmo (CD)", "Cosmic Osmo (CD 1991)", "Cosmic Osmo (Floppy)", "Spelunx 1.0",
+"Spelunx 2.01" or "Spelunx 2.01J"); that's expected, so play it anyway. Each edition has its own save folder, so keep each one in its own folder and
 they won't share progress.
 
-**Set pixel-perfect scaling.** The games are black-and-white pictures, built of 1-pixel
+**Set pixel-perfect scaling.** Most of the pictures are black and white, built of 1-pixel
 dither patterns, and at an uneven scale or with filtering they blur or show stripes. Select the
 game, choose **Game Options… → Graphics**, tick **Override global graphic settings**, set
 **Stretch mode** to **Pixel-perfect scaling** and untick **Filter graphics**.
@@ -115,14 +126,16 @@ as you played, and each launch began with the intro but kept those changes. The 
 same, writing them to the ScummVM save folder (as you change cards, every few seconds, and when
 you quit with Ctrl-Q):
 
-- **Floppy:** everything is kept, as the game was installed on a hard disk.
-- **CD:** only what the installer copied to the hard disk, "Copy of CO.Hard Disk", is kept:
+- **Osmo's floppy and every Spelunx:** everything is kept, as the game was installed on a hard
+  disk.
+- **Osmo's CDs:** only what the installer copied to the hard disk, "Copy of CO.Hard Disk", is kept:
   the easel painting, the arcades' high scores, the radio stations, the TV tapes and so on.
   The other stacks ran from the disc, which can't be written to.
 
 What's kept: buttons and fields (where they are, shown or hidden, their icons and text),
 paintings, and the pages Spelunx's notebook adds as you fill it. Variables aren't, as in
-HyperCard. The files are `osmo-cd.state` or `osmo-floppy.state`, plus one file per painting,
+HyperCard. The file is `osmo-<player>.state` (`osmo-cd.state`, `osmo-spelunx2.state` and so on),
+plus one file per painting,
 written only when something changed; Ctrl-N deletes them.
 
 Your progress carries over to new versions of Osmotanium: a new player, or a new conversion of
@@ -287,10 +300,10 @@ cursors, fonts, sounds and Director movies. Two more commands help with investig
 the sounds as WAV and the movies' frames. `tools/show.py` prints one card's scripts.
 
 **Games and editions** are listed in `games.py`, which tells them apart by the stacks on the
-disk, and names the player each one needs. Besides Cosmic Osmo, work has started on Cyan's
-*Spelunx and the Caves of Mr. Seudo*: version 1.0 (1991) converts and starts in its own player,
-`player-spelunx1`, but isn't playable yet; the colour version 2.01 (1993) is recognised but has
-no player.
+disk, and names the player each one needs. Spelunx's colour editions draw with HyperTint, a
+colour add-on Cyan used, which the player reimplements (its design notes:
+[docs/player-design.md](docs/player-design.md)). StuffIt and Compact Pro archives are unpacked
+by `archives.py`.
 
 **The earlier CD release** (files dated 1991, HyperCard 1.2.5 stacks, with the game in
 "Cosmic Osmo (11kHz)" and "Cosmic Osmo (22kHz)" folders) converts too, from its 22 kHz copy,
@@ -344,7 +357,8 @@ powershell -ExecutionPolicy Bypass -File player\build.ps1 -Target player-cd
 The game lands in `build\out\<target>\Data` (`Osmo.ags`, `acsetup.cfg`). If the editor stalls
 on a dialog, the script saves a screenshot of the desktop to `build/`.
 
-Targets: `player-<edition>` for `cd`, `cd1991`, `floppy` and `spelunx1` (the game, writing a
+Targets: `player-<edition>` for `cd`, `cd1991`, `floppy`, `spelunx1`, `spelunx2` and
+`spelunx2j` (the game, writing a
 debug log to the save folder); `release-<edition>` (no log, and AGS's debug mode off: for
 playing, and for slower ScummVM platforms); `test` (runtime checks of the AGS features the
 player relies on). The player is the same for every game and edition; each build carries its

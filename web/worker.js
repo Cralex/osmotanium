@@ -56,8 +56,8 @@ async function convert(msg) {
   const zip = pyodide.FS.readFile('/tmp/game.zip');
   pyodide.FS.unlink('/tmp/game.zip');
   pyodide.FS.unlink('/tmp/player.zip');
-  conv.destroy();
   const name = `${conv.folder(edition)}${msg.fixQuirks ? ' fixed' : ''}${msg.debug ? ' debug' : ''} (Osmotanium ${site.version}).zip`;
+  conv.destroy();
   post({ type: 'done', zip, name, edition, hashes }, [zip.buffer]);
 }
 
