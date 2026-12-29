@@ -11,7 +11,7 @@ player can say which converter made the data, whatever the format after it.
 import os
 import subprocess
 
-VERSION = '1.0.1-dev'
+VERSION = '2.0.0-dev'
 DATA_VERSION = 17
 
 
